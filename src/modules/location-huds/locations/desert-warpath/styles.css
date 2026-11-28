@@ -186,12 +186,21 @@
   line-height: 1.3;
   color: #000;
   white-space: nowrap;
-  pointer-events: none;
   background: #fff;
   border: 1px solid #a1a1a1;
   border-radius: 4px;
   box-shadow: 0 2px 5px rgb(0 0 0 / 30%);
   transform: translateX(-50%);
+}
+
+/* Fills the gap down to the counter, so the help stays open while the pointer moves onto it. */
+.warpathHUD-streak-help::after {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  left: 0;
+  height: 9px;
+  content: "";
 }
 
 .warpathHUD-streak-help::before {

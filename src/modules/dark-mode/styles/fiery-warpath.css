@@ -20,7 +20,8 @@
   border-color: var(--d-border);
 }
 
-.mh-dark .warpathHUD-wave-mouse-charm.quantity:hover {
+.mh-dark .warpathHUD-wave-mouse-charm.quantity:not(.disabled):hover {
+  color: var(--d-hover-text) !important;
   background-color: var(--d-hover);
 }
 
