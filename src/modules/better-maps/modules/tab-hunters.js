@@ -154,8 +154,10 @@ const showTravelForEnvironmentId = async (environmentId) => {
     return;
   }
 
-  const environments = await getData('environments');
-  const environment = environments?.find((env) => env.environment_id === environmentId);
+  // Hunters can be at event locations, which aren't in the regular list.
+  const [regular, events] = await Promise.all([getData('environments'), getData('environments-events')]);
+  const environments = [...(Array.isArray(regular) ? regular : []), ...(Array.isArray(events) ? events : [])];
+  const environment = environments.find((env) => env.environment_id === environmentId);
   if (environment) {
     showTravelConfirmationNoDetails({ ...environment, type: environment.id });
   }
