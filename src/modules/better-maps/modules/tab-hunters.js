@@ -1,4 +1,4 @@
-import { escapeHtml, makeElement, mapper } from '@utils';
+import { escapeHtml, getData, makeElement, mapper, mapModel, showTravelConfirmation, showTravelConfirmationNoDetails } from '@utils';
 
 /**
  * Make the loading markup for the hunters.
@@ -104,6 +104,14 @@ const makeUserTable = async (hunters, id, title, appendTo, mapData = {}) => {
   blockContent.append(block);
   appendTo.append(block);
 
+  // The game only binds travel links it renders itself, so wire up ours.
+  block.querySelectorAll('.treasureMapView-travelButton').forEach((link) => {
+    link.addEventListener('click', (event) => {
+      event.preventDefault();
+      showTravelForEnvironmentId(Number.parseInt(link.dataset.environmentId, 10));
+    });
+  });
+
   if ('requests' === id) {
     const actionButtons = document.querySelectorAll('.mh-mapper-invite-request-action');
     actionButtons.forEach((button) => {
@@ -127,6 +135,29 @@ const makeUserTable = async (hunters, id, title, appendTo, mapData = {}) => {
         }
       });
     });
+  }
+};
+
+/**
+ * Show the travel confirmation for an environment ID, using the map's details when the map has that location.
+ *
+ * @param {number} environmentId The numeric environment ID.
+ */
+const showTravelForEnvironmentId = async (environmentId) => {
+  if (!environmentId) {
+    return;
+  }
+
+  const mapEnvironment = mapper('mapData')?.environments?.find((env) => env.id === environmentId);
+  if (mapEnvironment) {
+    showTravelConfirmation(mapEnvironment, mapModel());
+    return;
+  }
+
+  const environments = await getData('environments');
+  const environment = environments?.find((env) => env.environment_id === environmentId);
+  if (environment) {
+    showTravelConfirmationNoDetails({ ...environment, type: environment.id });
   }
 };
 
