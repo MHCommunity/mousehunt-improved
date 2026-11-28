@@ -1,0 +1,29 @@
+.mh-dark .warpathHUD-wave-mouse .mousehuntTooltip .warpathHUD-wave-mouse-name {
+  color: var(--d-text);
+}
+
+/* The game sets the charm count color with !important. */
+.mh-dark .warpathHUD-wave-mouse-charm.quantity {
+  color: var(--d-text) !important;
+  background-color: var(--d-surface-header);
+  border-color: var(--d-border);
+}
+
+.mh-dark .warpathHUD-wave-mouse-charm.quantity:hover {
+  background-color: var(--d-hover);
+}
+
+.mh-dark .warpathHUD-wave-mouse-charm.quantity.active {
+  border-color: var(--d-green);
+}
+
+.mh-dark .warpathHUD-wave-mouse-charm.quantity.disabled {
+  color: var(--d-text-muted) !important;
+  box-shadow: none;
+  opacity: 0.6;
+}
+
+.mh-dark .warpathHUD-wave-mouse-charm.busy::after {
+  background-color: var(--d-surface-header);
+  box-shadow: none;
+}
