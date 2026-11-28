@@ -1,6 +1,6 @@
 /**
  * Keeps Native Dark Mode backgrounds on the role tokens from
- * src/modules/native-dark-mode/styles/_root.css (see AGENTS.md, "Dark mode colors").
+ * src/modules/dark-mode/styles/_root.css (see AGENTS.md, "Dark mode colors").
  */
 const stylelint = require('stylelint');
 
@@ -24,7 +24,7 @@ const isDarkModeRule = (rule) => rule.selectors && rule.selectors.length > 0 && 
 
 /** @type {import('stylelint').Rule} */
 const ruleFunction = (enabled) => (root, result) => {
-  if (!enabled || (root.source?.input?.file || '').endsWith('native-dark-mode/styles/_root.css')) {
+  if (!enabled || (root.source?.input?.file || '').endsWith('modules/dark-mode/styles/_root.css')) {
     return;
   }
 

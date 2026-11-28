@@ -12,7 +12,7 @@ const declared = new Set();
  * Declare a mouse's silhouette as a custom property in a stylesheet of our own.
  *
  * The URL is deliberately kept out of the element's style attribute — see the note
- * on declareSilhouette in native-dark-mode/mice-images, which uses the same pattern.
+ * on declareSilhouette in dark-mode/mice-images, which uses the same pattern.
  *
  * @param {Object} mouse Mouse to declare, from the mice-silhouettes data.
  */

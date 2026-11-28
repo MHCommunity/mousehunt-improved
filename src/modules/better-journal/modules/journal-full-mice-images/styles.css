@@ -27,7 +27,7 @@
 
 /* The mouse art is a JPEG on a white background. Where the browser can composite
 masks, the white is cut out with the mouse's silhouette — the same technique as
-native-dark-mode/mice-images — so the art sits directly on the journal entry.
+dark-mode/mice-images — so the art sits directly on the journal entry.
 Mice without silhouette data keep the plain white background above.
 
 The silhouette has the same dimensions as the art, and the art fills the img box,
