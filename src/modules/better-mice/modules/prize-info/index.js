@@ -311,7 +311,7 @@ const enhancePrizeClaimPage = async () => {
     return;
   }
 
-  const history = parsePrizeHistory(document);
+  const history = await parsePrizeHistory(document);
   if (!Object.keys(history.mice).length && !Object.keys(history.cooldowns).length) {
     return;
   }
