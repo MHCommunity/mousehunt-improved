@@ -57,7 +57,7 @@ const addSortedTabNotice = () => {
 };
 
 /**
- * Update the map classes.
+ * Mark the map root when the hunter is on more than one map.
  *
  * @param {Document|Element} root The map root or document.
  */
@@ -80,7 +80,7 @@ const addMapClassesToPreview = () => {
 };
 
 /**
- * Update the block content.
+ * Sort and group a map block's content by its type.
  *
  * @param {Element} block The block element.
  * @param {string}  type  The type of block.
@@ -398,7 +398,7 @@ const intercept = (retries = 0) => {
 };
 
 /**
- * Clear the sticky mouse.
+ * Unstick the highlighted mouse and any stuck goals.
  */
 const clearStickyMouse = () => {
   const sticky = document.querySelector('.treasureMapView-highlight');
@@ -443,7 +443,12 @@ const bindMapNavigation = (model) => {
     if (subtab && model.root.contains(subtab)) {
       addBlockClasses(subtab.closest('.treasureMapView') || model.root);
       doEvent('map_tab_click', state.map);
-      doEvent(`map_${subtab.getAttribute('data-type')}_tab_click`, state.map);
+
+      // The map data can still be loading (or already cleared) when a tab is clicked, and the
+      // per-tab handlers all need it.
+      if (state.map) {
+        doEvent(`map_${subtab.getAttribute('data-type')}_tab_click`, state.map);
+      }
       return;
     }
 
