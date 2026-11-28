@@ -281,6 +281,26 @@ const showTravelConfirmation = (environment, theMapModel) => {
   }
 
   const environmentData = theMapModel.getEnvironmentById(environment.id);
+  if (!environmentData) {
+    return;
+  }
+
+  // Same check as the game's own map travel links.
+  if (!environmentData.can_travel) {
+    const dialog = new hg.views.TreasureMapDialogView();
+    if (`${environmentData.id}` === `${user.environment_id}`) {
+      dialog.setTitle("You're already in this location.");
+    } else {
+      dialog.setTitle(`Sorry, you can't currently travel to ${environmentData.name}.`);
+      dialog.setDescription(environmentData.error);
+    }
+
+    dialog.setCssClass('acknowledge');
+    dialog.setContinueAction('OK');
+    hg.controllers.TreasureMapController.showDialog(dialog);
+    return;
+  }
+
   const environmentGoals = theMapModel.getGoalsByEnvironment(environment.id);
   const noun = environmentData.num_missing_goals === 1 ? 'mouse' : 'mice';
 
