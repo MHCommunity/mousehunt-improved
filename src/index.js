@@ -97,7 +97,7 @@ const getCategoriesWithModules = () => {
 };
 
 /**
- * Load all the modules.
+ * Load each category's enabled modules in parallel, skipping any with a `no-<id>` flag.
  *
  * @param {Array} categoriesWithModules Categories with modules to load.
  *
@@ -117,11 +117,9 @@ const loadModules = async (categoriesWithModules = getCategoriesWithModules()) =
   const allLoadedModules = [];
   const moduleErrors = [];
 
-  // Loop through the categories and load the modules.
   for (const category of categoriesWithModules) {
     const loadedModules = [];
 
-    // Load the modules.
     for (const module of category.modules) {
       // Skip loading if the `no-<module.id>` flag is set.
       if (getFlag(`no-${module.id}`)) {
@@ -153,13 +151,11 @@ const loadModules = async (categoriesWithModules = getCategoriesWithModules()) =
       }
     }
 
-    // Log the loaded modules for the category.
     if (getSetting('debug.module-loading', false)) {
       debuglog('module-loading', `Loaded ${category.modules.length} ${category.id} modules`, loadedModules);
     }
   }
 
-  // Wait for all modules to load.
   await Promise.all(load);
 
   // A broken module is reported but doesn't stop the rest from finishing.
@@ -167,7 +163,6 @@ const loadModules = async (categoriesWithModules = getCategoriesWithModules()) =
     moduleErrors.forEach(({ error }) => Sentry.captureException(error));
   }
 
-  // Add the loaded modules to the global scope.
   setGlobal('modules', allLoadedModules);
 
   return moduleErrors;
@@ -219,7 +214,6 @@ const showDuplicateInstallNotice = (running) => {
  * Initialize the script.
  */
 const init = async () => {
-  // Validate loading conditions.
   if (isUnsupportedFile()) {
     debug('Skipping unsupported filetype.');
     return;
@@ -278,6 +272,17 @@ const init = async () => {
         // (chrome-extension|moz-extension)://<extension-id> becomes <extension-id>
         extensionBaseUrl.hostname,
       ],
+      // These have no stack, so allowUrls can't drop them. The game rejects many promises with
+      // no value (the Winter Hunt HUDs, map invites, preferences), and other extensions on the
+      // page throw the messaging error when their background script isn't listening. Our database
+      // layer recovers from VersionError itself, so one that reaches here came from another script
+      // on the page opening our databases at an older version.
+      ignoreErrors: [
+        /^Non-Error promise rejection captured with value: (?:undefined|null)$/,
+        'Could not establish connection. Receiving end does not exist.',
+        /The requested version \(\d+\) is less than the existing version/,
+        'the stored database is a higher version than the version requested',
+      ],
     });
 
     // The IndexedDB layer recovers from errors instead of throwing, so report
@@ -329,7 +334,6 @@ const init = async () => {
 
     const moduleErrors = (await modulesLoaded) || [];
 
-    // Add the version and loaded flag to the global scope.
     setGlobal('version', mhImprovedVersion);
     setGlobal('loaded', true);
 
