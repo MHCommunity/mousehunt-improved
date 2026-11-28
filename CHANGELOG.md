@@ -1,5 +1,11 @@
 # Changelog
 
+## Version 0.106.2
+
+- Native Dark Mode: Fixed hard-to-read mouse names and charm counts in the Fiery Warpath tooltips
+- Better Maps: Joining a map now stars it and opens it
+- Better Maps: Fixed the Travel buttons on the Hunters tab
+
 ## Version 0.106.1
 
 - Native Dark Mode: Fixed the toothlet and printing paper counts on the trap selector
