@@ -173,6 +173,40 @@
     inset 1px 0 2px 1px #8f5d42;
 }
 
+/* Replaces the game's clipped speech-bubble image with a plain tooltip above the box. */
+.warpathHUD-streak-help {
+  position: absolute;
+  inset: auto auto calc(100% + 8px) 50%;
+  z-index: 10;
+  width: max-content;
+  height: auto;
+  padding: 5px 8px;
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 1.3;
+  color: #000;
+  white-space: nowrap;
+  pointer-events: none;
+  background: #fff;
+  border: 1px solid #a1a1a1;
+  border-radius: 4px;
+  box-shadow: 0 2px 5px rgb(0 0 0 / 30%);
+  transform: translateX(-50%);
+}
+
+.warpathHUD-streak-help::before {
+  position: absolute;
+  bottom: -6px;
+  left: 50%;
+  width: 10px;
+  height: 10px;
+  content: "";
+  background: inherit;
+  border-right: 1px solid #a1a1a1;
+  border-bottom: 1px solid #a1a1a1;
+  transform: translateX(-50%) rotate(45deg);
+}
+
 .warpathHUD-enterPortalButton.disabled {
   opacity: 0.6;
   transition: opacity 0.3s ease-in;

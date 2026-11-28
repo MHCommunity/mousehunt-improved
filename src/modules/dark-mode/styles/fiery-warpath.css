@@ -2,6 +2,17 @@
   color: var(--d-text);
 }
 
+.mh-dark .warpathHUD-streak-help {
+  color: var(--d-text);
+  background: var(--d-surface-popover);
+  border-color: var(--d-border);
+  box-shadow: 0 2px 6px var(--d-shadow);
+}
+
+.mh-dark .warpathHUD-streak-help::before {
+  border-color: var(--d-border);
+}
+
 /* The game sets the charm count color with !important. */
 .mh-dark .warpathHUD-wave-mouse-charm.quantity {
   color: var(--d-text) !important;
