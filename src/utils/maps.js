@@ -181,7 +181,7 @@ const pruneMapCaches = async () => {
 };
 
 /**
- * Get the last maptain.
+ * The user ID of the captain of the last completed map, from the cache.
  *
  * @return {string} Last maptain.
  */
@@ -190,7 +190,7 @@ const getLastMaptain = async () => {
 };
 
 /**
- * Set the last maptain.
+ * Save the captain of the last completed map.
  *
  * @param {string} id ID to set as the last maptain.
  */
@@ -222,7 +222,7 @@ const cacheMaptainFromMapData = async (theMapData) => {
 };
 
 /**
- * Cache the finished map.
+ * Record the maptain of the one completed map in the user object, if there's exactly one.
  */
 const cacheFinishedMap = async () => {
   // The user object can be stale and can list more than one completed map. When it's
@@ -699,7 +699,6 @@ const getArForMouse = async (id, type = 'mouse', options = {}) => {
   const filter = getMhctFilter();
   const cacheKey = `${type}-${id}${filter ? `-${filter}` : ''}`;
 
-  // check if the attraction rates are cached
   const cachedAr = await cacheGet(cacheKey);
   if (cachedAr) {
     return cachedAr;
@@ -770,7 +769,6 @@ const getHighestArForMouse = async (id, type = 'mouse', options = {}) => {
     return 0;
   }
 
-  // sort by rate descending
   rates.sort((a, b) => b.rate - a.rate);
 
   const rate = rates[0];
@@ -790,8 +788,6 @@ const getHighestArForMouse = async (id, type = 'mouse', options = {}) => {
  * @return {Array} Location objects, empty if none were found.
  */
 const getLocationsForMouse = async (mouse, type = 'mouse') => {
-  // Get the rates for the mouse and match each location name against the
-  // environments data to get the environment for it.
   const environments = await getData('environments');
   const rates = await getArForMouse(mouse, type);
 

@@ -25,7 +25,7 @@ const makeUserTableLoading = (id, title, appendTo) => {
 };
 
 /**
- * Make the user table.
+ * Replace a loading placeholder with a table of hunters, unless one is already shown.
  *
  * @param {Array}       hunters  The hunters.
  * @param {string}      id       The ID of the hunters.
@@ -164,7 +164,7 @@ const showTravelForEnvironmentId = async (environmentId) => {
 };
 
 /**
- * Get the invited hunter data.
+ * Fetch profile data for invited hunters, 12 at a time.
  *
  * @param {Array} invited The invited hunters.
  *
@@ -284,7 +284,7 @@ const getLeftHunters = (mapData) => {
 };
 
 /**
- * Modify the buttons.
+ * Shorten the labels on the map's invite, settings, and share buttons.
  */
 const modifyButtons = () => {
   const buttons = [
