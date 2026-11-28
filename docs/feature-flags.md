@@ -51,6 +51,7 @@ You can also temporarily enable any flag for a single page load with the `?flag=
 |---|---|
 |`better-maps-ar-toggle`|Shows the Show/Hide AR button on the Goals and Sorted tabs. Without it, rates always show.|
 |`better-maps-no-solver-links`|Hides the map solver links on the Goals tab.|
+|`better-maps-no-star-on-join`|Stops starring a map when you join it.|
 |`better-maps-show-inactive-community-maps`|Shows old and inactive maps in the Community Maps listing.|
 
 #### Better Marketplace
