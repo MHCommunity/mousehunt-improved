@@ -6,8 +6,10 @@
       "title": "",
       "items": [
         "Dark Mode: Fixed hard-to-read mouse names and charm counts in the Fiery Warpath tooltips",
+        "Fiery Warpath: The streak help now shows as a plain tooltip above the counter",
         "Better Maps: Joining a map now stars it and opens it",
-        "Better Maps: Fixed the Travel buttons on the Hunters tab"
+        "Better Maps: Fixed the Travel buttons on the Hunters tab, including for hunters at event locations",
+        "Better Maps: Travel buttons now tell you when you can't travel somewhere"
       ]
     }
   ]

@@ -3,8 +3,10 @@
 ## Version 0.106.2
 
 - Native Dark Mode: Fixed hard-to-read mouse names and charm counts in the Fiery Warpath tooltips
-- Better Maps: Joining a map now stars it and opens it
-- Better Maps: Fixed the Travel buttons on the Hunters tab
+- Location HUDs - Fiery Warpath: The streak help now shows as a plain tooltip above the counter instead of a clipped speech bubble
+- Better Maps: Joining a map now stars it and opens it, including when requesting an invite from someone who already invited you
+- Better Maps: Fixed the Travel buttons on the Hunters tab, including for hunters at event locations
+- Better Maps: Travel buttons now tell you when you can't travel to a location
 
 ## Version 0.106.1
 
