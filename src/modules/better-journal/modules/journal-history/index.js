@@ -1,23 +1,40 @@
 import {
   addEvent,
   addStyles,
+  cacheGetNoExpiration,
+  cacheSetNoExpiration,
+  createPopup,
+  dbDeleteOldest,
   dbGet,
-  dbGetAll,
   dbGetCount,
+  dbGetKeysPage,
   dbSet,
   getCurrentPage,
   getData,
+  getFlag,
+  getSetting,
+  formatNumber,
   makeElement,
   makeMhButton,
   onJournalEntry,
   onNavigation,
   onRequest,
   processJournalEntries,
+  saveSetting,
 } from '@utils';
+
+import exportJournalEntries from '../../../data-exporters/exporters/export-journal-entries';
 
 import styles from './styles.css';
 
 const recentMonths = 6;
+
+// A few years of steady hunting. Past this, the oldest entries are deleted once the hunter agrees.
+const maxEntries = 125_000;
+
+// The hunter's answer to the limit warning, so it's only asked once.
+const keepAllSetting = 'better-journal.journal-history-keep-all';
+const trimConfirmedSetting = 'better-journal.journal-history-trim-confirmed';
 
 /**
  * Format an entry timestamp as a short date, only showing the year for older entries.
@@ -122,21 +139,15 @@ const doPageStuff = async (page) => {
     return;
   }
 
-  // The game has just swapped in an empty page. If the entries are already
-  // cached, render them right away so the empty page never gets painted.
-  let entries = journalEntries;
-  if (!entries) {
-    journalEntryContainer.append(makeElement('div', 'journal-history-loading', 'Loading journal history…'));
-    entries = await getAllEntries();
-    journalEntryContainer.querySelector('.journal-history-loading')?.remove();
+  journalEntryContainer.append(makeElement('div', 'journal-history-loading', 'Loading journal history…'));
+  const journalEntriesForPage = await getPageEntries(page);
+  journalEntryContainer.querySelector('.journal-history-loading')?.remove();
 
-    // The page may have changed while the entries were loading.
-    if (!journalEntryContainer.isConnected || pager?.getCurrentPage() !== page) {
-      return;
-    }
+  // The page may have changed while the entries were loading.
+  if (!journalEntryContainer.isConnected || pager?.getCurrentPage() !== page) {
+    return;
   }
 
-  const journalEntriesForPage = entries.slice((page - 1) * perPage, page * perPage);
   if (!journalEntriesForPage.length) {
     return;
   }
@@ -156,40 +167,129 @@ const doPageStuff = async (page) => {
 };
 
 /**
- * Retrieve all journal entries from the database, loading them only once.
+ * Read one page of saved entries, newest first. Entry IDs go up over time, so walking
+ * the keys backwards gives the newest entries without reading the rest.
  *
- * @return {Promise<Array>} Journal entries, newest first.
+ * @param {number} page The page number.
+ *
+ * @return {Promise<Array>} The entries on that page.
  */
-const getAllEntries = async () => {
-  if (journalEntries) {
-    return journalEntries;
+const getPageEntries = async (page) => {
+  const ids = await dbGetKeysPage('journal', (page - 1) * perPage, perPage);
+
+  // dbGet deletes a record it can't read, so one corrupt entry drops out instead of
+  // blanking the page.
+  const entries = await Promise.all(ids.map((id) => dbGet('journal', id)));
+
+  return entries.filter(Boolean);
+};
+
+/**
+ * Delete the oldest entries past the limit.
+ *
+ * @param {number} limit The number of entries to keep.
+ */
+const trimEntries = async (limit) => {
+  const deleted = await dbDeleteOldest('journal', limit);
+  if (!deleted || !pager) {
+    return;
   }
 
-  if (!journalEntriesPromise) {
-    journalEntriesPromise = dbGetAll('journal')
-      .then((entries) => {
-        // sort the entries by id, with the newest first. if timestamp exists, sort those first.
-        journalEntries = (entries || []).sort((a, b) => {
-          if (a.timestamp && b.timestamp) {
-            return b.timestamp - a.timestamp;
-          }
+  // The journal is open, so shrink the pager to match. Someone on a page that no longer
+  // exists goes to the new last page.
+  await doJournalHistory();
+  if (pager && pager.getCurrentPage() > totalPages) {
+    pager.showPage(totalPages);
+  }
+};
 
-          if (a.id && b.id) {
-            return b.id - a.id;
-          }
+/**
+ * Ask before the first trim, so nobody loses entries without warning.
+ *
+ * @param {number}  count  The number of saved entries.
+ * @param {boolean} dryRun Whether to only close the popup when a choice is made, for testing.
+ */
+const showLimitWarning = (count, dryRun = false) => {
+  const popup = createPopup({
+    title: 'Journal History is full',
+    className: 'mh-improved-journal-history-limit',
+    content: `<p>You have ${formatNumber(count)} saved journal entries. Journal History keeps the newest ${formatNumber(maxEntries)}, so the oldest ${formatNumber(count - maxEntries)} will be deleted unless you keep them all.</p>
+      <p>To keep a copy, export them first.</p>
+      <div class="journal-history-limit-actions">
+        <button type="button" class="mousehuntActionButton small journal-history-limit-export"><span>Export journal entries</span></button>
+        <button type="button" class="mousehuntActionButton small journal-history-limit-keep"><span>Keep all entries</span></button>
+        <button type="button" class="mousehuntActionButton small lightBlue journal-history-limit-trim"><span>Delete the oldest entries</span></button>
+      </div>`,
+  });
 
-          return 0;
-        });
-
-        return journalEntries;
-      })
-      .catch(() => [])
-      .finally(() => {
-        journalEntriesPromise = null;
-      });
+  if (!popup) {
+    return;
   }
 
-  return journalEntriesPromise;
+  const actions = document.querySelector('.mh-improved-journal-history-limit .journal-history-limit-actions');
+  actions?.querySelector('.journal-history-limit-export')?.addEventListener('click', async () => {
+    popup.hide();
+
+    // Ask again on the next page load rather than tomorrow.
+    if (!dryRun) {
+      await cacheSetNoExpiration('journal-history-last-pruned', 0);
+    }
+
+    exportJournalEntries();
+  });
+
+  actions?.querySelector('.journal-history-limit-keep')?.addEventListener('click', () => {
+    popup.hide();
+    if (!dryRun) {
+      saveSetting(keepAllSetting, true);
+    }
+  });
+
+  actions?.querySelector('.journal-history-limit-trim')?.addEventListener('click', async () => {
+    popup.hide();
+    if (!dryRun) {
+      saveSetting(trimConfirmedSetting, true);
+      await trimEntries(maxEntries);
+    }
+  });
+};
+
+/**
+ * Delete the oldest entries past the limit, at most once a day.
+ *
+ * The first time the history goes over the limit, ask first: the hunter can export,
+ * keep everything, or delete.
+ */
+const pruneOldEntries = async () => {
+  // With ?flag=test-journal-history-limit, show the warning now with a made-up count. Nothing is
+  // saved or deleted.
+  if (getFlag('test-journal-history-limit')) {
+    showLimitWarning(Math.max(await dbGetCount('journal'), maxEntries + 1234), true);
+    return;
+  }
+
+  if (getSetting(keepAllSetting, false)) {
+    return;
+  }
+
+  const dayInMs = 24 * 60 * 60 * 1000;
+  const lastPruned = await cacheGetNoExpiration('journal-history-last-pruned', 0);
+  if (Date.now() - lastPruned < dayInMs) {
+    return;
+  }
+
+  await cacheSetNoExpiration('journal-history-last-pruned', Date.now());
+
+  const count = await dbGetCount('journal');
+  if (count <= maxEntries) {
+    return;
+  }
+
+  if (getSetting(trimConfirmedSetting, false)) {
+    await trimEntries(maxEntries);
+  } else {
+    showLimitWarning(count);
+  }
 };
 
 let lastDate = '';
@@ -247,11 +347,6 @@ const saveToDatabase = async (model) => {
   };
 
   await dbSet('journal', journalData);
-
-  // Keep the cached entries current so history pages don't need a reload.
-  if (journalEntries && !journalEntries.some((cached) => cached.id === entryId)) {
-    journalEntries.unshift({ id: entryId, data: journalData });
-  }
 };
 
 const addPageSelector = () => {
@@ -359,16 +454,13 @@ const doJournalHistory = async () => {
     return;
   }
 
-  const entryCount = journalEntries ? journalEntries.length : await dbGetCount('journal');
+  const entryCount = await dbGetCount('journal');
 
   totalPages = Math.ceil(entryCount / perPage);
   totalPages = totalPages <= defaultPages ? defaultPages : totalPages;
   if (totalPages <= defaultPages) {
     return;
   }
-
-  // Load the entries ahead of time so changing pages can render instantly.
-  getAllEntries();
 
   addPageSelector();
 
@@ -421,8 +513,6 @@ const maybeDoJournalHistory = () => {
 };
 
 let pager;
-let journalEntries = null;
-let journalEntriesPromise = null;
 let totalPages = 0;
 let perPage = 12;
 let defaultPages = 6;
@@ -443,6 +533,9 @@ export default async () => {
   doDelayedJournalHistory();
   onRequest('pages/journal.php', doJournalHistoryRequest);
   onNavigation(maybeDoJournalHistory);
+
+  // Pruning is housekeeping, so it waits until the page has settled.
+  setTimeout(() => pruneOldEntries().catch(() => {}), 30_000);
 
   onJournalEntry(saveToDatabase, {
     id: 'better-journal-journal-history-save',

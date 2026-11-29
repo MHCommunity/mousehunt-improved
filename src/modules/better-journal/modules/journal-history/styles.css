@@ -41,3 +41,16 @@
   color: #666;
   text-align: center;
 }
+
+.mh-improved-journal-history-limit .journal-history-limit-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+  margin-top: 15px;
+}
+
+/* The template's Continue button only closes the popup, which is confusing next to the real choices. */
+.mh-improved-journal-history-limit .suffix {
+  display: none;
+}
