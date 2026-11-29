@@ -1,5 +1,5 @@
 import { $ } from 'bun'; // eslint-disable-line import/no-unresolved, unicorn/prefer-node-protocol
-import archiver from 'archiver';
+import { ZipArchive } from 'archiver';
 import chalk from 'chalk';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -43,7 +43,7 @@ const buildUserscript = async () => {
 
 const buildZip = async (platform) => {
   const output = fs.createWriteStream(path.join(process.cwd(), `dist/mousehunt-improved-${platform}.zip`));
-  const archive = archiver('zip', {
+  const archive = new ZipArchive({
     zlib: { level: 9 },
   });
 
