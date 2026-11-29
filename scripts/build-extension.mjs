@@ -92,4 +92,4 @@ const buildExtension = async (platform, watch = false) => {
   fs.writeFileSync(`dist/metafile-${platform}.json`, JSON.stringify(result.metafile, null, 2));
 };
 
-await buildExtension(argv.platform, argv.watch, argv.release);
+await buildExtension(argv.platform, argv.watch);
