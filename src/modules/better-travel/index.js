@@ -482,22 +482,25 @@ const goToPreviousLocation = () => {
 };
 
 /**
+ * Get the regular and event locations together. getData returns an empty object when the API is
+ * down and nothing is cached, so either list can be missing.
+ *
+ * @return {Array} The locations.
+ */
+const combineEnvironments = () => [...(Array.isArray(environments) ? environments : []), ...(Array.isArray(eventEnvironments) ? eventEnvironments : [])];
+
+/**
  * Add the current region locations to the travel dropdown.
  */
 const addToTravelDropdown = async () => {
-  let combinedEnvironments = environments;
-
-  if (eventEnvironments && eventEnvironments.length > 0) {
-    combinedEnvironments = [...environments, ...eventEnvironments];
-  }
-
-  if (!combinedEnvironments || combinedEnvironments.length === 0) {
+  let combinedEnvironments = combineEnvironments();
+  if (combinedEnvironments.length === 0) {
     environments = await getData('environments');
     eventEnvironments = await getData('environments-events');
-    combinedEnvironments = eventEnvironments?.length > 0 ? [...environments, ...eventEnvironments] : environments;
+    combinedEnvironments = combineEnvironments();
   }
 
-  if (!combinedEnvironments || combinedEnvironments.length === 0) {
+  if (combinedEnvironments.length === 0) {
     return;
   }
 

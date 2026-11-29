@@ -548,7 +548,7 @@ const updateRelicHunterHint = async () => {
     return true;
   }
 
-  const relicHunterLocation = await getRelicHunterLocation();
+  const relicHunterLocation = (await getRelicHunterLocation()) || {};
   if (!relicHunterLocation || !relicHunterLocation.id || !relicHunterLocation.name || 'Unknown' === relicHunterLocation.name) {
     const relicHunterHints = await getData('relic-hunter-hints');
 
@@ -572,7 +572,7 @@ const updateRelicHunterHint = async () => {
 
   // Find the environment that matches the key.
   const environments = await getData('environments');
-  const environment = environments.find((e) => e.id === relicHunterLocation.id);
+  const environment = Array.isArray(environments) ? environments.find((e) => e.id === relicHunterLocation.id) : null;
   if (!(environment && environment.id)) {
     return true;
   }

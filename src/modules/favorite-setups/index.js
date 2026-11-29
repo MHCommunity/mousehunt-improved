@@ -61,7 +61,12 @@ const getFavoriteSetups = async (makeRequest = true) => {
   if (getSetting('favorite-setups.show-mobile-favorites', false)) {
     let mobileFavorites = await cacheGet('mobile-trap-favorites');
     if (!mobileFavorites && makeRequest) {
-      const userData = await getUserData(['trap_favourite']);
+      // The game rate limits this endpoint, so a failed lookup just skips the mobile favorites.
+      const userData = await getUserData(['trap_favourite']).catch(() => null);
+      if (!userData) {
+        return faves.filter(Boolean);
+      }
+
       const weaponPowerTypes = await getWeaponPowerTypes();
 
       // The game only stores item IDs for mobile favorites, so look up each weapon's power type.

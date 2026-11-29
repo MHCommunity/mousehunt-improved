@@ -1067,8 +1067,10 @@ const addSettingForModule = async (module) => {
         subSettings: { type: 'blank' },
       });
 
-      // Sub-settings only show under an active row.
-      moduleSettingRow?.classList.add('active');
+      // Sub-settings only show under an active row. There's no row if the player left the page.
+      if (moduleSettingRow) {
+        moduleSettingRow.classList.add('active');
+      }
     }
 
     if (submodule.settings) {
