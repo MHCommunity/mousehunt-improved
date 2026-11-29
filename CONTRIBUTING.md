@@ -151,9 +151,9 @@ If you rename a shipped module, keep its existing `id` and setting prefixes unle
 
 ## Code Style
 
-The code style is enforced using [ESLint](https://eslint.org/) and [Stylelint](https://stylelint.io/).
+The code style is enforced using [oxlint](https://oxc.rs/docs/guide/usage/linter), [oxfmt](https://oxc.rs/docs/guide/usage/formatter), and [Stylelint](https://stylelint.io/).
 
-To lint your code, run `bun run lint`. This will run both ESLint and Stylelint. To automatically fix any issues, run `bun run lint:fix`.
+To lint your code, run `bun run lint`. This runs oxlint, the oxfmt format check, and Stylelint. To automatically fix any issues, run `bun run lint:fix`.
 
 There are also individual commands for more specific linting:
 
@@ -161,8 +161,8 @@ There are also individual commands for more specific linting:
 - `bun run lint:js:fix` to automatically fix any issues in JavaScript files.
 - `bun run lint:css` to lint CSS files.
 - `bun run lint:css:fix` to automatically fix any issues in CSS files.
-- `bun run lint:json` to lint JSON files.
-- `bun run lint:json:fix` to automatically fix any issues in JSON files.
+- `bun run lint:fmt` to check JavaScript formatting.
+- `bun run lint:fmt:fix` to format JavaScript files.
 - `bun run lint:md` to lint Markdown files.
 - `bun run lint:md:fix` to automatically fix any issues in Markdown files.
 
@@ -175,19 +175,23 @@ You can build a Chrome extension, Firefox extension, or userscript.
 - `bun run build:extension:chrome` to just build the Chrome extension.
 - `bun run build:extension:firefox` to just build the Firefox extension.
 - `bun run build:userscript` to just build the userscript.
+- `bun run build:quick` to build everything without refetching the external CSS files.
 
 After building, you will find the following files in the `dist/` folder.
 
 - `dist/chrome/` The Chrome extension.
 - `dist/firefox/` The Firefox extension. You can load this into Firefox by going to `about:debugging` and clicking 'Load Temporary Add-on' and selecting the `manifest.json` file.
 - `dist/archive.zip` Zip file containing the non-minified code for uploading to the Firefox Add-ons site.
-- `dist/chrome.zip` Zip file for uploading to the Chrome Web Store.
-- `dist/firefox.zip` Zip file for uploading to the Firefox Add-ons site.
-- `dist/mousehunt-improved.user.js` The userscript file.
+- `dist/mousehunt-improved-chrome.zip` Zip file for uploading to the Chrome Web Store.
+- `dist/mousehunt-improved-firefox.zip` Zip file for uploading to the Firefox Add-ons site.
+- `dist/mousehunt-improved.user.js` The userscript, a small loader that `@require`s the payload from unpkg.
+- `dist/mousehunt-improved.min.js` The userscript payload, published to npm.
 
 ## Testing
 
-To test your changes, you can load the local version of the extension into your browser.
+Run `bun run test` to check that every module's `index.js` exports a valid definition (id, name, type, and `load` function, with no duplicate ids) and that `build:quick` produces complete extension and userscript builds. CI runs it on every push.
+
+To test your changes in the game, you can load the local version of the extension into your browser.
 
 For Chrome, go to `chrome://extensions` and enable 'Developer mode' in the top right corner.
 Then click 'Load unpacked' and select the `dist/chrome` folder.

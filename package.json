@@ -20,7 +20,8 @@
     "firefox"
   ],
   "engines": {
-    "node": ">=16"
+    "bun": ">=1.2",
+    "node": ">=24"
   },
   "main": "dist/mousehunt-improved.min.js",
   "files": [
@@ -53,8 +54,8 @@
     "lint:md:fix": "markdownlint-cli2 --fix 'docs/**/*.md'",
     "lint:md": "markdownlint-cli2 'docs/**/*.md'",
     "lint": "concurrently \"bun:lint:*(!fix|md)\"",
-    "release:publish": "./scripts/release --publish",
-    "release": "./scripts/release"
+    "release": "./scripts/release",
+    "test": "bun test scripts/tests"
   },
   "dependencies": {
     "@babel/runtime": "^7.29.16",

@@ -14,8 +14,6 @@ jobs:
   build:
     strategy:
       matrix:
-        node-version:
-          - 24.x
         os:
           - macos-latest
           - ubuntu-latest
@@ -27,3 +25,4 @@ jobs:
     - uses: oven-sh/setup-bun@v2
     - run: bun install
     - run: bun run build
+    - run: bun run test
