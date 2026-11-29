@@ -44,8 +44,13 @@ const getWisdom = async (force = false) => {
     }
   }
 
-  wisdom = await getUserItems(['wisdom_stat_item'], true);
-  wisdom = wisdom[0]?.quantity || 0;
+  const items = await getUserItems(['wisdom_stat_item'], true);
+  // The game couldn't load the count, so keep showing the last one.
+  if (!items.length) {
+    return (await getWisdomSetting('value')) || 0;
+  }
+
+  wisdom = items[0]?.quantity || 0;
 
   saveWisdomSetting('value', wisdom);
   saveWisdomSetting('last-updated', Date.now());

@@ -19,10 +19,10 @@ const removeSearchTerms = (text) => {
  * @param {Array}   items       The item to check for.
  * @param {boolean} forceUpdate Force an update of the user's inventory.
  *
- * @return {Array} The item data.
+ * @return {Promise<Array>} The item data, or an empty array if the game couldn't load it.
  */
 const getUserItems = async (items, forceUpdate = false) => {
-  return new Promise((resolve, reject) => {
+  return new Promise((resolve) => {
     try {
       hg.utils.UserInventory.getItems(
         items,
@@ -33,13 +33,13 @@ const getUserItems = async (items, forceUpdate = false) => {
         },
         (err) => {
           console.error('Error getting user items:', items, err); // eslint-disable-line no-console
-          reject(err);
+          resolve([]);
         },
         forceUpdate
       );
     } catch (error) {
       console.error('Error getting user items:', items, error); // eslint-disable-line no-console
-      reject(error);
+      resolve([]);
     }
   });
 };

@@ -461,6 +461,10 @@ const modifySmashableTooltip = async () => {
       let itemData = await cacheGet(`smashable-${producedItem.join('-')}`);
       if (!itemData) {
         itemData = await getUserItems(producedItem);
+        if (!itemData.length) {
+          return;
+        }
+
         cacheSet(`smashable-${producedItem.join('-')}`, itemData, 6 * 30 * 24 * 60 * 60 * 1000); // Cache for 6 months.
       }
 

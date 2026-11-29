@@ -81,6 +81,11 @@ const getWisdom = async (forceUpdate = false) => {
   }
 
   const wisdom = await getUserItems(['wisdom_stat_item'], true);
+  // The game couldn't load the count, so use the last one.
+  if (!wisdom.length) {
+    return Number.parseInt((await getWisdomSetting('value')) || 0, 10);
+  }
+
   const value = Number.parseInt(wisdom[0]?.quantity || 0, 10);
 
   saveWisdomSetting('value', value);
