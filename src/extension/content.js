@@ -1,3 +1,7 @@
+// Mark the page with the extension's version before either copy loads, so a userscript copy
+// can step aside for an extension that's the same version or newer.
+document.documentElement.dataset.mhImprovedExtension = chrome.runtime.getManifest().version;
+
 const injectMain = () => {
   const injectedScript = document.createElement('script');
   injectedScript.setAttribute('id', 'mousehunt-improved-script');

@@ -1,6 +1,8 @@
 import * as Sentry from '@sentry/browser';
 
 import {
+  compareVersions,
+  dbVersion,
   addSettingForModule,
   checkForDataUpdates,
   createPopup,
@@ -181,7 +183,7 @@ const getPlatformName = (platform) => ('userscript' === platform ? 'userscript' 
 /**
  * Tell the player that MouseHunt Improved is installed twice, unless they've dismissed it.
  *
- * @param {Object} running          The copy that's already running.
+ * @param {Object} running          The copy that's running.
  * @param {string} running.version  Its version.
  * @param {string} running.platform Its platform.
  */
@@ -193,10 +195,11 @@ const showDuplicateInstallNotice = (running) => {
 
   const runningName = getPlatformName(running.platform);
   const thisName = getPlatformName(mhImprovedPlatform);
+  const reason = compareVersions(running.version, mhImprovedVersion) > 0 ? ", since it's newer" : '';
   const message =
     runningName === thisName
       ? `You have two copies of the ${thisName}. Remove one of them.`
-      : `You have the ${runningName} (v${running.version}) and the ${thisName} (v${mhImprovedVersion}). Only the ${runningName} is running. Remove the other one; the browser extension is recommended.`;
+      : `You have the ${runningName} (v${running.version}) and the ${thisName} (v${mhImprovedVersion}). Only the ${runningName} is running${reason}. Remove one of them; the browser extension is recommended.`;
 
   const popup = createPopup({
     title: 'MouseHunt Improved is installed twice',
@@ -241,10 +244,20 @@ const init = async () => {
 
   // Only one copy runs per page. A second copy (the extension and the userscript both installed)
   // would run the updates and write settings alongside the first, so it stops before touching storage.
+  // A newer userscript only wins if it gets here before the extension's main script.
   const running = getGlobal('running');
   if (running) {
     debug(`Already running v${running.version}-${running.platform}, exiting.`);
     showDuplicateInstallNotice(running);
+    return;
+  }
+
+  // The extension marks the page before either copy loads, so a userscript that gets here first
+  // still knows the extension is coming, and leaves the page to it if it's the same version or newer.
+  const extensionVersion = document.documentElement.dataset.mhImprovedExtension;
+  if ('userscript' === mhImprovedPlatform && extensionVersion && compareVersions(extensionVersion, mhImprovedVersion) >= 0) {
+    debug(`The browser extension v${extensionVersion} is installed, exiting.`);
+    showDuplicateInstallNotice({ version: extensionVersion, platform: 'extension' });
     return;
   }
 
@@ -274,13 +287,17 @@ const init = async () => {
         extensionBaseUrl.hostname,
       ],
       // These have no stack, so allowUrls can't drop them. The game rejects many promises with
-      // no value (the Winter Hunt HUDs, map invites, preferences), and other extensions on the
-      // page throw the messaging error when their background script isn't listening. Our database
+      // no value (the Winter Hunt HUDs, map invites, preferences), other extensions on the page
+      // throw the messaging errors when their background script isn't listening, and the game's
+      // sounds are blocked until the player interacts with the page. Our database
       // layer recovers from VersionError itself, so one that reaches here came from another script
       // on the page opening our databases at an older version.
       ignoreErrors: [
         /^Non-Error promise rejection captured with value: (?:undefined|null)$/,
         'Could not establish connection. Receiving end does not exist.',
+        'message channel closed before a response was received',
+        /play\(\) failed because the user didn't interact with the document first/,
+        'The play method is not allowed by the user agent or the platform in the current context',
         /The requested version \(\d+\) is less than the existing version/,
         'the stored database is a higher version than the version requested',
       ],
@@ -301,6 +318,27 @@ const init = async () => {
       reportedDatabaseIssues.add(key);
       Sentry.captureMessage(`IndexedDB ${context} for "${databaseName}"${errorName ? `: ${errorName}` : ''}${errorMessage ? `: ${errorMessage}` : ''}`, 'warning');
     });
+
+    // We only open our databases at dbVersion or with no version, so an open at any other
+    // version is another copy of MouseHunt Improved, such as a 0.40.x build that stopped updating.
+    // Its VersionErrors have no stack, so report the opener's stack once per session.
+    const openDatabase = indexedDB.open;
+    indexedDB.open = function (name, version, ...rest) {
+      const reportedKey = 'mh-improved-reported-other-copy';
+      if (`${name}`.startsWith('mh-improved') && undefined !== version && dbVersion !== version && !sessionStorage.getItem(reportedKey)) {
+        sessionStorage.setItem(reportedKey, '1');
+        Sentry.captureMessage(`Another copy of MouseHunt Improved opened "${name}" at version ${version}`, {
+          level: 'warning',
+          tags: { 'other-copy.db-version': `${version}` },
+          extra: {
+            stack: new Error('Opened by').stack,
+            extensionScripts: [...document.querySelectorAll('#mousehunt-improved-script')].map((script) => script.src),
+          },
+        });
+      }
+
+      return openDatabase.call(this, name, version, ...rest);
+    };
   }
 
   // If we're updating, do the update before loading the modules.

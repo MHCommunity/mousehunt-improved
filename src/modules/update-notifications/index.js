@@ -1,4 +1,16 @@
-import { addStyles, cacheGetNoExpiration, cacheSetNoExpiration, createPopup, deleteSetting, fetchMouseRip, getSetting, makeElement, onEvent, saveSetting } from '@utils';
+import {
+  addStyles,
+  cacheGetNoExpiration,
+  cacheSetNoExpiration,
+  compareVersions,
+  createPopup,
+  deleteSetting,
+  fetchMouseRip,
+  getSetting,
+  makeElement,
+  onEvent,
+  saveSetting,
+} from '@utils';
 
 import icon from '@images/icons/icon-64.png';
 
@@ -6,30 +18,6 @@ import styles from './styles.css';
 
 import * as imported from '../../data/update-summaries/*.json'; // eslint-disable-line import/no-unresolved
 const updateSummaries = imported;
-
-/**
- * Compare two dot-separated version strings.
- *
- * @param {string} a The first version.
- * @param {string} b The second version.
- *
- * @return {number} Negative if a < b, positive if a > b, zero if equal.
- */
-const compareVersions = (a, b) => {
-  const aParts = `${a}`.split('.');
-  const bParts = `${b}`.split('.');
-
-  for (let i = 0; i < Math.max(aParts.length, bParts.length); i++) {
-    const aPart = Number.parseInt(aParts[i], 10) || 0;
-    const bPart = Number.parseInt(bParts[i], 10) || 0;
-
-    if (aPart !== bPart) {
-      return aPart - bPart;
-    }
-  }
-
-  return 0;
-};
 
 /**
  * Get the summaries the user hasn't seen yet, newest version first.

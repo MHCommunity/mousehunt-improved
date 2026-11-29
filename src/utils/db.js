@@ -884,6 +884,7 @@ const databaseDeleteByFullName = (fullName) => {
 
 export {
   database,
+  dbVersion,
   databaseDelete,
   databaseDeleteByFullName,
   dbGet,

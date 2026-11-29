@@ -626,7 +626,32 @@ const unpluralize = (text) => {
   return result;
 };
 
+/**
+ * Compare two dot-separated version strings.
+ *
+ * @param {string} a The first version.
+ * @param {string} b The second version.
+ *
+ * @return {number} Negative if a < b, positive if a > b, zero if equal.
+ */
+const compareVersions = (a, b) => {
+  const aParts = `${a}`.split('.');
+  const bParts = `${b}`.split('.');
+
+  for (let i = 0; i < Math.max(aParts.length, bParts.length); i++) {
+    const aPart = Number.parseInt(aParts[i], 10) || 0;
+    const bPart = Number.parseInt(bParts[i], 10) || 0;
+
+    if (aPart !== bPart) {
+      return aPart - bPart;
+    }
+  }
+
+  return 0;
+};
+
 export {
+  compareVersions,
   doRequest,
   getTradableItems,
   removeMarketplaceHiddenItems,
