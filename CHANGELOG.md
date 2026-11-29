@@ -7,6 +7,18 @@
 - Better Maps: Joining a map now stars it and opens it, including when requesting an invite from someone who already invited you
 - Better Maps: Fixed the Travel buttons on the Hunters tab, including for hunters at event locations
 - Better Maps: Travel buttons now tell you when you can't travel to a location
+- Better Maps: Fixed errors when switching map tabs before the map finished loading
+- Better Maps: Fixed an error adding the Relic Hunter travel button when its location couldn't load
+- Better Journal: Journal History now loads only the page you're viewing, so it uses much less memory
+- Better Journal: Journal History keeps your newest 125,000 entries. If you have more, it asks before deleting the oldest and lets you export them or keep them all
+- Better Mice: Fixed an error on the prize claim page
+- Better Travel: Fixed the travel menu when location data couldn't load
+- Favorite Setups: Fixed an error when the game was too busy to load your mobile favorites
+- Wisdom in Stat Bar and Rank-Up Forecaster: Now show your last wisdom count when the game can't load it
+- Item abbreviation search: Added CCDT for Chrome Celestial Dissonance Trap
+- Fixed an error when leaving the settings page before it finished loading
+- If both the browser extension and the userscript are installed, the newer one runs
+- Expired cached data and databases left by old versions are now cleaned up once a day
 
 ## Version 0.106.1
 

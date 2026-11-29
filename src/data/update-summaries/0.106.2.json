@@ -9,7 +9,16 @@
         "Fiery Warpath: The streak help now shows as a plain tooltip above the counter",
         "Better Maps: Joining a map now stars it and opens it",
         "Better Maps: Fixed the Travel buttons on the Hunters tab, including for hunters at event locations",
-        "Better Maps: Travel buttons now tell you when you can't travel somewhere"
+        "Better Maps: Travel buttons now tell you when you can't travel somewhere",
+        "Better Maps: Fixed errors when switching map tabs too quickly",
+        "Better Maps: Fixed an error with the Relic Hunter travel button",
+        "Better Journal: Journal History uses much less memory",
+        "Better Journal: Journal History keeps your newest 125,000 entries, and asks before deleting older ones",
+        "Better Mice: Fixed an error on the prize claim page",
+        "Better Travel: Fixed the travel menu when location data couldn't load",
+        "Favorite Setups: Fixed an error loading mobile favorites",
+        "Item search: Added CCDT for Chrome Celestial Dissonance Trap",
+        "If you have both the extension and the userscript installed, the newer one runs"
       ]
     }
   ]
