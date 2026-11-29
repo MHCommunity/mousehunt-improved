@@ -55,11 +55,13 @@ const buildExtension = async (platform, watch = false) => {
          * Don't copy the screenshots dir or any dotfiles.
          * We don't copy the manifest because we're copying a modified version of it above.
          *
-         * @param {string} file The file to filter.
+         * @param {string} src The file to filter.
          *
          * @return {boolean} Whether to filter the file.
          */
-        filter: (file) => {
+        filter: (src) => {
+          // fs.cpSync passes native paths, which use backslashes on Windows.
+          const file = src.replaceAll('\\', '/');
           return (
             !file.startsWith('src/extension/screenshots') &&
             !file.startsWith('src/extension/.') &&
