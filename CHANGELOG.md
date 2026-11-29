@@ -15,7 +15,7 @@
 - Better Travel: Fixed the travel menu when location data couldn't load
 - Favorite Setups: Fixed an error when the game was too busy to load your mobile favorites
 - Wisdom in Stat Bar and Rank-Up Forecaster: Now show your last wisdom count when the game can't load it
-- Item abbreviation search: Added CCDT for Chrome Celestial Dissonance Trap
+- Item abbreviation search: Added 31 abbreviations, including CCDT, CDT, DSC, OESB, ULC, RULC, SWJC, and ASC. GG now finds Glowing Gruyere instead of Glacier Gatler, and CC only finds Condensed Creativity
 - Fixed an error when leaving the settings page before it finished loading
 - If both the browser extension and the userscript are installed, the newer one runs
 - Expired cached data and databases left by old versions are now cleaned up once a day

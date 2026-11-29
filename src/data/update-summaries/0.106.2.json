@@ -17,7 +17,7 @@
         "Better Mice: Fixed an error on the prize claim page",
         "Better Travel: Fixed the travel menu when location data couldn't load",
         "Favorite Setups: Fixed an error loading mobile favorites",
-        "Item search: Added CCDT for Chrome Celestial Dissonance Trap",
+        "Item search: Added more abbreviations",
         "If you have both the extension and the userscript installed, the newer one runs"
       ]
     }
