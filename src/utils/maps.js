@@ -1,4 +1,4 @@
-import { cacheDelete, cacheGet, cacheGetNoExpiration, cacheSet, cacheSetNoExpiration, getData, getHeaders } from './data';
+import { cacheGet, cacheGetNoExpiration, cacheSet, cacheSetNoExpiration, getData, getHeaders } from './data';
 import { dbDelete, dbGetAllKeys } from './db';
 import { doRequest } from './utils';
 import { doEvent } from './event-registry';
@@ -126,9 +126,9 @@ const setExtraMapData = async (mapId, theMapData) => {
 };
 
 /**
- * Remove saved data for old maps: the catch dates and start time for maps that
- * haven't changed in a day (other than the current map), and cached map data
- * that has expired. Runs at most once a day.
+ * Remove the catch dates and start time saved for maps that haven't changed in a
+ * day, other than the current map. Runs at most once a day. Expired map data is
+ * cleared by pruneStorage.
  */
 const pruneMapCaches = async () => {
   const dayInMs = 24 * 60 * 60 * 1000;
@@ -145,17 +145,10 @@ const pruneMapCaches = async () => {
   const keys = await dbGetAllKeys('cache');
 
   const extraDataMapIds = new Set();
-  const expirationKeys = [];
   for (const key of keys) {
-    if ('string' !== typeof key) {
-      continue;
-    }
-
-    const extraMatch = key.match(/^map-(?:start|catches-last-update|catches)-(.+)$/);
+    const extraMatch = 'string' === typeof key && key.match(/^map-(?:start|catches-last-update|catches)-(.+)$/);
     if (extraMatch) {
       extraDataMapIds.add(extraMatch[1]);
-    } else if (/^expiration-map-(?!last$)/.test(key)) {
-      expirationKeys.push(key);
     }
   }
 
@@ -170,13 +163,6 @@ const pruneMapCaches = async () => {
     }
 
     await Promise.all([dbDelete('cache', `map-start-${mapId}`), dbDelete('cache', `map-catches-${mapId}`), dbDelete('cache', `map-catches-last-update-${mapId}`)]);
-  }
-
-  for (const expirationKey of expirationKeys) {
-    const expiration = await cacheGetNoExpiration(expirationKey, 0);
-    if (expiration && expiration < now) {
-      await cacheDelete(expirationKey.replace(/^expiration-/, ''));
-    }
   }
 };
 

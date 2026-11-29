@@ -19,6 +19,7 @@ import {
   maybeDoMaintenance,
   onNavigation,
   pruneMapCaches,
+  pruneStorage,
   registerLiveModule,
   setGlobal,
   showLoadingError,
@@ -367,6 +368,10 @@ const init = async () => {
 
     pruneMapCaches().catch((error) => {
       debuglog('utils-data', 'Unable to prune old map data', error);
+    });
+
+    pruneStorage().catch((error) => {
+      debuglog('utils-data', 'Unable to prune expired cache entries', error);
     });
 
     if (moduleErrors.length > 0) {

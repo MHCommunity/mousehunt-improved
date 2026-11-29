@@ -1,4 +1,4 @@
-import { dbDelete, dbDeleteAll, dbGet, dbSet } from './db';
+import { databaseDeleteByFullName, dbDelete, dbDeleteAll, dbDeleteIfExpired, dbGet, dbGetAllKeys, dbSet } from './db';
 import { debuglog } from './debug';
 import { getSetting } from './settings';
 import { safeJsonParse } from './json';
@@ -795,7 +795,44 @@ const dataGet = async (key, defaultValue = false) => {
   return cached.data.value;
 };
 
+/**
+ * Delete expired cache entries and databases older builds left behind, at most once a day.
+ *
+ * cacheGet already deletes an entry it finds expired, but lookups that are never repeated
+ * (mice, items, loot droppers) would otherwise stay forever. The API data files are kept, since
+ * loadData falls back to an expired copy when the API is down.
+ */
+const pruneStorage = async () => {
+  const dayInMs = 24 * 60 * 60 * 1000;
+  const now = Date.now();
+
+  const lastPruned = await cacheGetNoExpiration('storage-last-pruned', 0);
+  if (now - lastPruned < dayInMs) {
+    return;
+  }
+
+  await cacheSetNoExpiration('storage-last-pruned', now);
+
+  const keys = await dbGetAllKeys('cache');
+  for (const key of keys) {
+    if ('string' !== typeof key || !key.startsWith('expiration-')) {
+      continue;
+    }
+
+    const cacheKey = key.slice('expiration-'.length);
+    if (validDataFiles.has(cacheKey) || 'map-last' === cacheKey) {
+      continue;
+    }
+
+    await dbDeleteIfExpired('cache', cacheKey, now);
+  }
+
+  // Builds from early 2024 used these names. Nothing opens them now.
+  await Promise.all(['mh-improved', 'mh-improved-mh-improved-data'].map((name) => databaseDeleteByFullName(name)));
+};
+
 export {
+  pruneStorage,
   dataSet,
   dataGet,
   cacheDelete,

@@ -730,4 +730,170 @@ const dbDeleteAll = async (databaseName) => {
   });
 };
 
-export { database, databaseDelete, dbGet, dbSet, dbDelete, dbGetAll, dbGetAllKeys, dbGetCount, dbDeleteAll };
+/**
+ * Get one page of keys, highest first, without reading any values.
+ *
+ * @param {string} databaseName The name of the database to read.
+ * @param {number} offset       How many keys to skip.
+ * @param {number} limit        How many keys to return.
+ *
+ * @return {Promise<Array>} The keys, or an empty array if unavailable.
+ */
+const dbGetKeysPage = async (databaseName, offset, limit) => {
+  return dbOperation(
+    databaseName,
+    'readonly',
+    (objectStore, setResult, setError) => {
+      const keys = [];
+      let skipped = offset <= 0;
+      const request = objectStore.openKeyCursor(null, 'prev');
+      handleRequestError(request, setError);
+
+      request.onsuccess = (event) => {
+        const cursor = event.target.result;
+        if (!cursor) {
+          setResult(keys);
+          return;
+        }
+
+        if (!skipped) {
+          skipped = true;
+          cursor.advance(offset);
+          return;
+        }
+
+        keys.push(cursor.key);
+        if (keys.length >= limit) {
+          setResult(keys);
+          return;
+        }
+
+        cursor.continue();
+      };
+    },
+    []
+  );
+};
+
+/**
+ * Delete the records with the lowest keys until only the given number are left.
+ *
+ * Steps a key cursor to the last record to drop, then removes everything up to it with a
+ * single ranged delete, so values are never read.
+ *
+ * @param {string} databaseName The name of the database to trim.
+ * @param {number} keep         How many records to keep.
+ *
+ * @return {Promise<number>} How many records were deleted.
+ */
+const dbDeleteOldest = async (databaseName, keep) => {
+  return dbOperation(
+    databaseName,
+    'readwrite',
+    (objectStore, setResult, setError) => {
+      const countRequest = objectStore.count();
+      handleRequestError(countRequest, setError);
+
+      countRequest.onsuccess = () => {
+        const excess = countRequest.result - keep;
+        if (excess <= 0) {
+          return;
+        }
+
+        let advanced = false;
+        const cursorRequest = objectStore.openKeyCursor();
+        handleRequestError(cursorRequest, setError);
+
+        cursorRequest.onsuccess = (event) => {
+          const cursor = event.target.result;
+          if (!cursor) {
+            return;
+          }
+
+          if (!advanced && excess > 1) {
+            advanced = true;
+            cursor.advance(excess - 1);
+            return;
+          }
+
+          handleRequestError(objectStore.delete(IDBKeyRange.upperBound(cursor.key)), setError);
+          setResult(excess);
+        };
+      };
+    },
+    0
+  );
+};
+
+/**
+ * Delete a cache entry and its `expiration-<key>` record if it has expired.
+ *
+ * The check and the deletes share one transaction, so a value another tab refreshes in the
+ * meantime is never removed along with its new expiration.
+ *
+ * @param {string} databaseName The name of the database.
+ * @param {string} key          The cache key.
+ * @param {number} now          The current time in milliseconds.
+ *
+ * @return {Promise<boolean>} Whether the entry was deleted.
+ */
+const dbDeleteIfExpired = async (databaseName, key, now) => {
+  return dbOperation(
+    databaseName,
+    'readwrite',
+    (objectStore, setResult, setError) => {
+      const request = objectStore.get(`expiration-${key}`);
+      handleRequestError(request, setError);
+
+      request.onsuccess = (event) => {
+        const expiration = event.target.result?.data?.value;
+        if (!expiration || expiration >= now) {
+          return;
+        }
+
+        handleRequestError(objectStore.delete(key), setError);
+        handleRequestError(objectStore.delete(`expiration-${key}`), setError);
+        setResult(true);
+      };
+    },
+    false
+  );
+};
+
+/**
+ * Delete a database by its full name, for databases older builds created outside the
+ * `mh-improved-<name>` scheme.
+ *
+ * @param {string} fullName The database's full name.
+ *
+ * @return {Promise<void>} Resolves once deleted, or if the browser refused.
+ */
+const databaseDeleteByFullName = (fullName) => {
+  return new Promise((resolve) => {
+    try {
+      const request = indexedDB.deleteDatabase(fullName);
+      request.onsuccess = () => resolve();
+      request.onerror = () => resolve();
+      // Another tab still has it open; try again on a later day.
+      request.onblocked = () => resolve();
+    } catch {
+      resolve();
+    }
+  });
+};
+
+export {
+  database,
+  databaseDelete,
+  databaseDeleteByFullName,
+  dbGet,
+  dbSet,
+  dbDelete,
+  dbDeleteIfExpired,
+  dbDeleteOldest,
+  dbGetAll,
+  dbGetAllKeys,
+  dbGetCount,
+  dbGetKeysPage,
+  dbDeleteAll,
+};
