@@ -1,9 +1,10 @@
-import { addStyles, getSetting, makeElement, onRequest, saveSetting } from '@utils';
+import { addOnboardingTip, addStyles, getSetting, makeElement, onRequest, saveSetting } from '@utils';
 
 import { solveBoard } from './solver';
 
 import styles from './styles.css';
 
+const enabledSetting = 'location-huds.snowball-showdown-solver';
 const showAllSetting = 'location-huds.snowball-showdown-show-all';
 
 // Tiles are colored in steps by how their chance compares to the best tile's, so the
@@ -30,6 +31,39 @@ const getLevel = (chance, bestChance) => {
 };
 
 let lastGame = null;
+
+// Whether tsitu's Snowball Showdown Helper userscript has marked a board this page load.
+let hasUserscript = false;
+
+/**
+ * Check for the marks tsitu's Snowball Showdown Helper userscript leaves on the board.
+ *
+ * @param {HTMLElement} view The Snowball Showdown view.
+ *
+ * @return {boolean} Whether the userscript is running.
+ */
+const detectUserscript = (view) => {
+  hasUserscript ||= Boolean(view.querySelector('.snowball-tile-target, #title-span-data, [tsitu-click-listener]'));
+  return hasUserscript;
+};
+
+/**
+ * Undo the userscript's marks, so the two helpers don't draw over each other.
+ *
+ * @param {HTMLElement} view The Snowball Showdown view.
+ */
+const clearUserscript = (view) => {
+  view.querySelectorAll('.snowball-tile-target, #title-span-data').forEach((el) => el.remove());
+  view.querySelectorAll('.snowballShowdownView-board-row-cell[title^="Score:"]').forEach((el) => el.removeAttribute('title'));
+
+  // It greys out tiles it rules out with the game's disabled class, and keeps them clickable.
+  view.querySelectorAll('.snowballShowdownView-board-row-cell.available.disabled').forEach((el) => {
+    if ('auto' === el.style.pointerEvents) {
+      el.classList.remove('disabled');
+      el.style.removeProperty('pointer-events');
+    }
+  });
+};
 
 /**
  * Format a chance as a percentage.
@@ -58,11 +92,12 @@ const formatChance = (chance, possible = true) => {
 /**
  * Describe a tile for its tooltip.
  *
- * @param {Object} tile The tile from the solver.
+ * @param {Object}  tile        The tile from the solver.
+ * @param {boolean} approximate Whether the chances were sampled rather than counted.
  *
  * @return {string} The description.
  */
-const describeTile = (tile) => {
+const describeTile = (tile, approximate = false) => {
   if (!tile.possible) {
     return 'No hidden shape fits here';
   }
@@ -72,7 +107,7 @@ const describeTile = (tile) => {
     .map((shape) => `${shape.name} ${formatChance(shape.chance)}`)
     .join(', ');
 
-  return `${formatChance(tile.chance)} chance of a hit${likely ? ` (${likely})` : ''}`;
+  return `${approximate ? 'About ' : ''}${formatChance(tile.chance)} chance of a hit${likely ? ` (${likely})` : ''}`;
 };
 
 /**
@@ -91,6 +126,28 @@ const clearBoard = (view) => {
 };
 
 /**
+ * Add a checkbox that saves a setting.
+ *
+ * @param {HTMLElement} appendTo  The element to add it to.
+ * @param {string}      className The toggle's class.
+ * @param {string}      label     The label.
+ * @param {string}      setting   The setting it saves.
+ * @param {Function}    onChange  Called with the new value.
+ * @param {boolean}     fallback  The value before it's been saved.
+ */
+const makeToggle = (appendTo, className, label, setting, onChange, fallback = false) => {
+  const toggle = makeElement('label', ['mh-ssh-toggle', className], '', appendTo);
+  const checkbox = makeElement('input', 'mh-ssh-toggle-input', '', toggle);
+  checkbox.type = 'checkbox';
+  checkbox.checked = getSetting(setting, fallback);
+  toggle.append(label);
+  checkbox.addEventListener('change', () => {
+    saveSetting(setting, checkbox.checked);
+    onChange(checkbox.checked);
+  });
+};
+
+/**
  * Add or update the helper bar above the board.
  *
  * @param {HTMLElement} view The Snowball Showdown view.
@@ -101,17 +158,12 @@ const getBar = (view) => {
   let bar = view.querySelector('.mh-ssh-bar');
   if (!bar) {
     bar = makeElement('div', 'mh-ssh-bar');
-    makeElement('div', 'mh-ssh-summary', '', bar);
+    const summary = makeElement('div', 'mh-ssh-summary', '', bar);
+    summary.setAttribute('role', 'status');
 
-    const toggle = makeElement('label', 'mh-ssh-toggle', '', bar);
-    const checkbox = makeElement('input', 'mh-ssh-toggle-input', '', toggle);
-    checkbox.type = 'checkbox';
-    checkbox.checked = getSetting(showAllSetting, false);
-    toggle.append('Show all chances');
-    checkbox.addEventListener('change', () => {
-      saveSetting(showAllSetting, checkbox.checked);
-      view.classList.toggle('mh-ssh-show-all', checkbox.checked);
-    });
+    const toggles = makeElement('div', 'mh-ssh-toggles', '', bar);
+    makeToggle(toggles, 'mh-ssh-toggle-enabled', 'Show solver', enabledSetting, render, hasUserscript);
+    makeToggle(toggles, 'mh-ssh-toggle-show-all', 'Show all percentages', showAllSetting, (checked) => view.classList.toggle('mh-ssh-show-all', checked));
 
     const board = view.querySelector('.snowballShowdownView-board');
     if (board) {
@@ -148,6 +200,21 @@ const countThrows = (game) => {
 };
 
 /**
+ * Make a summary stat. The text can include a reward name from the game's response, so it's
+ * set as text rather than markup.
+ *
+ * @param {string} text        The text.
+ * @param {string} [className] An extra class.
+ *
+ * @return {HTMLElement} The stat.
+ */
+const makeStat = (text, className = '') => {
+  const element = makeElement('span', ['mh-ssh-stat', className].filter(Boolean));
+  element.textContent = text;
+  return element;
+};
+
+/**
  * Fill in the helper bar's summary.
  *
  * @param {HTMLElement} summary The summary element.
@@ -157,15 +224,14 @@ const countThrows = (game) => {
 const renderSummary = (summary, game, result) => {
   const { hits, misses } = countThrows(game);
 
-  const parts = [makeElement('span', 'mh-ssh-stat', `Hits ${hits}`), makeElement('span', 'mh-ssh-stat', `Misses ${misses}`)];
+  const parts = [makeStat(`Hits ${hits}`), makeStat(`Misses ${misses}`)];
 
   if (result?.ok) {
-    const best = makeElement('span', ['mh-ssh-stat', 'mh-ssh-stat-best'], `Best throw ${formatChance(result.bestChance)}`);
-    parts.push(best);
+    parts.push(makeStat(`Best throw ${result.approximate ? 'about ' : ''}${formatChance(result.bestChance)}`, 'mh-ssh-stat-best'));
   } else if (result && 'unknown-shape' === result.reason) {
-    parts.push(makeElement('span', 'mh-ssh-stat', `Can't work out chances: ${result.shape || 'a shape'} is new`));
+    parts.push(makeStat(`Can't work out chances: the solver doesn't know ${result.shape ? `the ${result.shape} shape` : 'one of the shapes'}`));
   } else if (result) {
-    parts.push(makeElement('span', 'mh-ssh-stat', "Can't work out chances for this board"));
+    parts.push(makeStat("Can't work out chances for this board"));
   }
 
   summary.replaceChildren(...parts);
@@ -203,7 +269,7 @@ const renderTiles = (view, result) => {
 
     const button = cell.querySelector('.snowballShowdownView-board-row-cell-button');
     if (button) {
-      const description = describeTile(tile);
+      const description = describeTile(tile, result.approximate);
       button.setAttribute('title', description);
       button.setAttribute('aria-label', description);
     }
@@ -219,7 +285,14 @@ const render = () => {
     return;
   }
 
+  // Hunters already using the userscript want a helper, so ours starts on in its place.
+  const isEnabled = getSetting(enabledSetting, detectUserscript(view));
+  if (isEnabled) {
+    clearUserscript(view);
+  }
+
   view.classList.add('mh-ssh');
+  view.classList.toggle('mh-ssh-enabled', isEnabled);
   view.classList.toggle('mh-ssh-show-all', getSetting(showAllSetting, false));
 
   // Dim the chances as soon as a snowball is thrown, until the result comes back.
@@ -235,12 +308,37 @@ const render = () => {
   clearBoard(view);
 
   const isPlaying = lastGame.is_active && !lastGame.is_complete;
-  const result = isPlaying ? solveBoard(lastGame) : null;
+  const result = isPlaying && isEnabled ? solveBoard(lastGame) : null;
+  const summary = getBar(view);
+  const checkbox = view.querySelector('.mh-ssh-toggle-enabled input');
+  if (checkbox) {
+    checkbox.checked = isEnabled;
+  }
 
-  renderSummary(getBar(view), lastGame, result);
+  if (isEnabled) {
+    renderSummary(summary, lastGame, result);
+  } else {
+    summary.replaceChildren();
+  }
 
   if (result?.ok) {
     renderTiles(view, result);
+  }
+
+  if (isPlaying && !isEnabled) {
+    addOnboardingTip({
+      step: 'snowball-showdown-solver',
+      anchor: checkbox,
+      title: 'Snowball Showdown solver',
+      content: 'Turn this on to shade each tile by how likely it is to hide part of a shape, and see where to throw next.',
+    });
+  } else if (isPlaying && hasUserscript) {
+    addOnboardingTip({
+      step: 'snowball-showdown-solver-userscript',
+      anchor: checkbox,
+      title: 'Snowball Showdown solver',
+      content: 'The solver takes over from the Snowball Showdown Helper userscript. Turn this off to go back to its markers after your next throw.',
+    });
   }
 };
 

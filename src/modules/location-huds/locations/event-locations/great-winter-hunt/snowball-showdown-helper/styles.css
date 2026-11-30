@@ -8,7 +8,7 @@
   font-size: 11px;
   line-height: 15px;
   color: #fff;
-  background: #3e71be;
+  background: #2d5a9e;
   border-radius: 3px;
   box-shadow: 0 0 1px #103060 inset;
 }
@@ -22,6 +22,17 @@
 .mh-ssh-stat-best {
   font-weight: 700;
   color: #ffe27a;
+}
+
+.mh-ssh-toggles {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin-left: auto;
+}
+
+.mh-ssh:not(.mh-ssh-enabled) .mh-ssh-toggle-show-all {
+  display: none;
 }
 
 .mh-ssh-toggle {
@@ -87,7 +98,8 @@
 }
 
 .mh-ssh.mh-ssh-show-all .mh-ssh-chance,
-.mh-ssh .snowballShowdownView-board-row-cell:hover .mh-ssh-chance {
+.mh-ssh .snowballShowdownView-board-row-cell:hover .mh-ssh-chance,
+.mh-ssh .snowballShowdownView-board-row-cell:focus-within .mh-ssh-chance {
   opacity: 1;
 }
 
