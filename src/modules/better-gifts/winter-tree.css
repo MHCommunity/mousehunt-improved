@@ -1,0 +1,429 @@
+.mh-winter-tree-status {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 10px;
+  border-top: 1px solid #985f42;
+}
+
+.mh-winter-tree-status-lines {
+  font-size: 11px;
+  text-align: left;
+}
+
+.mh-winter-tree-status-sent {
+  font-weight: 700;
+  color: #1d7a2e;
+}
+
+.mh-winter-tree-status-unsent {
+  color: #7a4a1d;
+}
+
+.mh-winter-tree-status-received {
+  font-style: italic;
+}
+
+.mh-winter-tree {
+  /* The item picker takes its colors from these. */
+  --mhui-settings-text: inherit;
+  --mhui-settings-muted: #666;
+  --mhui-settings-border: #c9b38f;
+  --mhui-settings-card: #fff;
+  --mhui-settings-select: #fff;
+  --mhui-settings-match: #fff6d5;
+  --mhui-settings-accent: #ffc62b;
+
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 12px;
+}
+
+.mh-winter-tree-header {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.mh-winter-tree-deadline {
+  white-space: nowrap;
+}
+
+.mh-winter-tree-closed,
+.mh-winter-tree-deadline {
+  padding: 6px 8px;
+  background-color: #f4efd8;
+  border: 1px solid #d6c9a2;
+  border-radius: 4px;
+}
+
+.mh-winter-tree-quantity {
+  box-sizing: border-box;
+  width: 70px;
+  height: 26px;
+  padding: 0 6px;
+  font-family: inherit;
+  font-size: 12px;
+  border: 1px solid var(--mhui-settings-border);
+  border-style: solid;
+  border-radius: 3px;
+  box-shadow: none;
+}
+
+.mh-winter-tree-quantity.error {
+  outline: 2px solid #c33;
+}
+
+.mh-winter-tree-tabs {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid #ccc;
+}
+
+.mh-winter-tree-tab {
+  position: relative;
+  bottom: -1px;
+  padding: 5px 10px;
+  font-weight: 700;
+  cursor: pointer;
+  background: #eee;
+  border: 1px solid #ccc;
+  border-bottom: none;
+  border-radius: 4px 4px 0 0;
+}
+
+.mh-winter-tree-tab.active {
+  background: #fff;
+  border-bottom: 1px solid #fff;
+}
+
+.mh-winter-tree-tab:not(.active):hover {
+  background: #f6f1e2;
+}
+
+.mh-winter-tree-tab:focus-visible,
+.mh-winter-tree-inactive-toggle:focus-visible {
+  outline: 2px solid #4a90d9;
+  outline-offset: 1px;
+}
+
+.mh-winter-tree-list {
+  max-height: 50vh;
+  overflow-y: auto;
+}
+
+.mh-winter-tree-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  padding: 5px;
+}
+
+.mh-winter-tree-row:nth-child(2n) {
+  background-color: #f5f5f5;
+}
+
+.mh-winter-tree-row-image {
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  background-color: #ddd;
+  background-position: center;
+  background-size: cover;
+  border-radius: 4px;
+}
+
+.mh-winter-tree-row-details {
+  flex: 1;
+  min-width: 0;
+}
+
+.mh-winter-tree-row-name {
+  font-weight: 700;
+}
+
+.mh-winter-tree-row-meta {
+  overflow: hidden;
+  color: #666;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mh-winter-tree-row-error {
+  color: #c33;
+}
+
+.mh-winter-tree-send.disabled {
+  pointer-events: none;
+  opacity: 0.5;
+}
+
+.mh-winter-tree-empty {
+  padding: 20px;
+  color: #666;
+  text-align: center;
+}
+
+.mh-winter-tree-inactive-toggle {
+  display: block;
+  margin: 8px auto;
+  cursor: pointer;
+}
+
+.mh-winter-tree-footer {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 10px;
+  align-items: center;
+}
+
+.mh-winter-tree-scan {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.mh-winter-tree-footnote {
+  font-size: 10px;
+  color: #666;
+}
+
+.mh-dark .mh-winter-tree-status {
+  border-color: var(--d-border);
+}
+
+.mh-dark .mh-winter-tree-status-sent {
+  color: var(--d-green);
+}
+
+.mh-dark .mh-winter-tree-status-unsent {
+  color: var(--d-text-muted);
+}
+
+.mh-dark .mh-winter-tree-closed,
+.mh-dark .mh-winter-tree-deadline {
+  background-color: var(--d-surface-inset);
+  border-color: var(--d-border);
+}
+
+.mh-dark .mh-winter-tree-row-meta,
+.mh-dark .mh-winter-tree-empty,
+.mh-dark .mh-winter-tree-footnote {
+  color: var(--d-text-muted);
+}
+
+.mh-dark .mh-winter-tree-tabs {
+  border-color: var(--d-border);
+}
+
+.mh-dark .mh-winter-tree-tab {
+  color: var(--d-text);
+  text-shadow: none;
+  background: var(--d-tab);
+  border-color: var(--d-border);
+}
+
+.mh-dark .mh-winter-tree-tab.active {
+  background: var(--d-tab-active);
+  border-bottom-color: var(--d-tab-active);
+}
+
+.mh-dark .mh-winter-tree-row:nth-child(2n) {
+  background-color: var(--d-row-alt);
+}
+
+.mh-dark .mh-winter-tree-row-image {
+  background-color: var(--d-surface-inset);
+}
+
+.mh-winter-tree-preview-tree {
+  margin-bottom: 10px;
+  overflow: hidden;
+  font-weight: 700;
+  text-align: center;
+  border: 1px dashed #985f42;
+  border-radius: 8px;
+}
+
+.mh-winter-tree-preview-note {
+  padding: 6px 8px;
+  font-weight: 700;
+  color: #6b4a00;
+  background-color: #fff3c4;
+  border: 1px solid #e0c56e;
+  border-radius: 4px;
+}
+
+.mh-dark .mh-winter-tree-preview-tree {
+  border-color: var(--d-border);
+}
+
+.mh-dark .mh-winter-tree-preview-note {
+  color: var(--d-text-dark);
+  background-color: var(--d-yellow);
+  border-color: var(--d-border);
+}
+
+/* Send panel under a row */
+.mh-winter-tree-row.is-open {
+  background-color: #fbf6e6;
+  outline: 1px solid #d6c9a2;
+}
+
+.mh-winter-tree-send-panel {
+  box-sizing: border-box;
+  display: grid;
+  flex: 1 0 100%;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px 16px;
+  align-items: center;
+  padding: 8px 4px 4px 40px;
+}
+
+.mh-winter-tree-row.is-open > .mh-winter-tree-send {
+  display: none;
+}
+
+.mh-winter-tree-send-field {
+  display: flex;
+  grid-column: 1;
+  gap: 6px;
+  align-items: center;
+}
+
+.mh-winter-tree-send-label {
+  width: 55px;
+  font-weight: 700;
+}
+
+.mh-winter-tree-send-panel .mhui-item-picker {
+  width: 240px;
+}
+
+.mh-winter-tree-send-panel .mhui-item-picker-trigger {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  width: 100%;
+  min-height: 26px;
+  padding: 2px 6px 2px 3px;
+  font-family: inherit;
+  font-size: 12px;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  background: var(--mhui-settings-card);
+  border: 1px solid var(--mhui-settings-border);
+  border-radius: 3px;
+}
+
+.mh-winter-tree-send-panel .mhui-item-picker-popover {
+  right: auto;
+  left: 0;
+}
+
+#overlayPopup .mh-winter-tree-send-panel input.mhui-item-picker-search {
+  box-sizing: border-box;
+  height: 28px;
+  padding: 0 8px;
+  margin: 0 0 6px;
+  font-family: inherit;
+  font-size: 12px;
+  color: inherit;
+  background: var(--mhui-settings-card);
+  border: 1px solid var(--mhui-settings-border);
+  border-radius: 3px;
+  outline: none;
+  box-shadow: none;
+}
+
+.mh-winter-tree-math {
+  display: flex;
+  gap: 3px;
+}
+
+.mh-winter-tree-send-actions {
+  display: flex;
+  flex-direction: column;
+  grid-row: 1 / span 2;
+  grid-column: 2;
+  gap: 6px;
+  align-items: stretch;
+}
+
+.mh-winter-tree-send-actions .mousehuntActionButton {
+  text-align: center;
+}
+
+.mh-winter-tree-send-actions .mh-winter-tree-send-cancel {
+  align-self: flex-end;
+}
+
+.mh-winter-tree-send-error:empty {
+  display: none;
+}
+
+.mh-winter-tree-send-error,
+.mh-winter-tree-send-empty {
+  grid-column: 1 / -1;
+}
+
+.mh-winter-tree-send-error {
+  color: #c33;
+}
+
+.mh-dark .mh-winter-tree {
+  --mhui-settings-muted: var(--d-text-muted);
+  --mhui-settings-border: var(--d-border);
+  --mhui-settings-card: var(--d-surface-popover);
+  --mhui-settings-select: var(--d-surface-popover);
+  --mhui-settings-match: var(--d-yellow-darker);
+}
+
+.mh-dark .mh-winter-tree-row.is-open {
+  background-color: var(--d-surface-inset);
+  outline-color: var(--d-border);
+}
+
+.mh-dark #overlayPopup .mh-winter-tree-send-panel input.mhui-item-picker-search {
+  background: var(--d-input-bg);
+}
+
+.mh-dark .mh-winter-tree-send-error {
+  color: var(--d-red);
+}
+
+.mh-dark .mh-winter-tree-tab:not(.active):hover {
+  color: var(--d-hover-text);
+  background: var(--d-hover);
+}
+
+.mh-dark .mh-winter-tree-inactive-toggle {
+  color: var(--d-text);
+  background: var(--d-button);
+  border: 1px solid var(--d-border);
+  border-radius: 3px;
+}
+
+.mh-dark .mh-winter-tree-inactive-toggle:hover {
+  color: var(--d-hover-text);
+  background: var(--d-hover);
+  border-color: var(--d-interactive);
+}
+
+.mh-dark .mh-winter-tree-tab:focus-visible,
+.mh-dark .mh-winter-tree-inactive-toggle:focus-visible {
+  outline-color: var(--d-interactive);
+}
+
+.mh-dark .mh-winter-tree .mh-winter-tree-quantity {
+  color: var(--d-input-text);
+  background-color: var(--d-input-bg);
+  border-color: var(--d-input-border);
+}
+
+.mh-dark .mh-winter-tree .mh-winter-tree-quantity:is(:hover, :focus) {
+  border-color: var(--d-input-border-hover);
+}

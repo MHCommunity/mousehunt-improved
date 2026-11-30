@@ -15,6 +15,8 @@ import autoCloseResults from './auto-close-results';
 import hideInactiveFriends, { getLastActiveTime } from './inactive-friends';
 import settings from './settings';
 import styles from './styles.css';
+import winterTree from './winter-tree';
+import winterTreeStyles from './winter-tree.css';
 
 const MODULE_ID = 'better-gifts';
 
@@ -651,8 +653,9 @@ const setupGiftButtonOpensGiftSelector = () => {
  * Initialize the module.
  */
 const init = () => {
-  addStyles(styles, MODULE_ID);
+  addStyles([styles, winterTreeStyles], MODULE_ID);
   main();
+  winterTree();
   setupGiftButtonOpensGiftSelector();
   linkReturnCountToGiftOfTheDay();
 
