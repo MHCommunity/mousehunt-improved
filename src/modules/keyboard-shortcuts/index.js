@@ -187,14 +187,22 @@ const getKeysToShow = (keyEvent) => {
 };
 
 /**
- * Get the markup for a key combination.
+ * Show a key combination in a kbd element.
  *
- * @param {Object} keyEvent The key event.
- *
- * @return {string} The key string.
+ * @param {HTMLElement} kbd      The kbd element.
+ * @param {Object}      keyEvent The key event.
  */
-const getKeyForDisplay = (keyEvent) => {
-  return getKeysToShow(keyEvent).join('<span class="connector"> + </span>');
+const renderKeys = (kbd, keyEvent) => {
+  kbd.replaceChildren();
+  getKeysToShow(keyEvent)
+    .filter(Boolean)
+    .forEach((part, index) => {
+      if (index) {
+        kbd.append(makeElement('span', 'connector', ' + '));
+      }
+
+      kbd.append(part);
+    });
 };
 
 /**
@@ -282,7 +290,7 @@ const showHelpPopup = () => {
       <div class="edit-controls">
         ${'horn' === shortcut.id ? '' : '<a class="clear">Clear</a><a class="reset">Reset</a><a class="edit">Edit</a>'}
       </div>
-      <kbd>${getKeyForDisplay(shortcut)}</kbd>
+      <kbd></kbd>
       </div>`;
     });
 
@@ -315,6 +323,10 @@ const showHelpPopup = () => {
     const clearButton = shortcut.querySelector('.clear');
 
     const kbd = shortcut.querySelector('kbd');
+    const shortcutData = shortcuts.find((s) => s.id === shortcutId);
+    if (shortcutData) {
+      renderKeys(kbd, shortcutData);
+    }
 
     /**
      * Start editing a shortcut.
@@ -345,14 +357,7 @@ const showHelpPopup = () => {
       }
 
       saveShortcut(id, key);
-      kbd.replaceChildren();
-      getKeysToShow(key).forEach((part, index) => {
-        if (index) {
-          kbd.append(makeElement('span', 'connector', ' + '));
-        }
-
-        kbd.append(part);
-      });
+      renderKeys(kbd, key);
     };
 
     /**
