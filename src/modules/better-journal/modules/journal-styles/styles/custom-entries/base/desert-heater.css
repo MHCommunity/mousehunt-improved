@@ -1,0 +1,11 @@
+/* match the size and position of crafting journal entry images */
+.journal .entry.short.misc.custom.desert_heater_base_trigger .journalimage {
+  width: 47px;
+  margin-top: 0;
+}
+
+.journal .entry.short.misc.custom.desert_heater_base_trigger .journalimage img {
+  width: 50px;
+  height: 50px;
+  padding: 0;
+}
