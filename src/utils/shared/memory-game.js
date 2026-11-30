@@ -198,21 +198,19 @@ const startMemoryGame = ({ items = [], title = 'Memory Matching Game', mode = 'e
 
       if (matchedPairs === cardCount) {
         setTimeout(() => {
-          const messageEl = gameOverlay.querySelector('.mh-improved-memory-message');
           gameOverlay.classList.add('victory');
-          message.innerHTML = `
-            <span class="mh-improved-message-text">
-              🎉 Completed in ${moves} moves.
-            </span>
-            <a class="mh-improved-memory-play-again" href="#">Play Again</a>`;
 
-          const playAgain = messageEl.querySelector('.mh-improved-memory-play-again');
-          if (playAgain) {
-            playAgain.addEventListener('click', (e) => {
-              e.preventDefault();
-              resetGame();
-            });
-          }
+          const messageText = makeElement('span', 'mh-improved-message-text');
+          messageText.textContent = `🎉 Completed in ${moves} moves.`;
+
+          const playAgain = makeElement('a', 'mh-improved-memory-play-again', 'Play Again');
+          playAgain.href = '#';
+          playAgain.addEventListener('click', (e) => {
+            e.preventDefault();
+            resetGame();
+          });
+
+          message.replaceChildren(messageText, ' ', playAgain);
         }, 500);
       }
     } else {

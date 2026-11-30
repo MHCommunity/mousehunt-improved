@@ -57,7 +57,9 @@ const createHoverCard = ({ wrapperId, hrefParam, fetchData, render, loadingText 
 
     wrapper = makeElement('div', wrapperId);
     wrapper.id = wrapperId;
-    wrapper.innerHTML = `<span class="${wrapperId}-loading">${loadingText}</span>`;
+    const loading = makeElement('span', `${wrapperId}-loading`);
+    loading.textContent = loadingText;
+    wrapper.append(loading);
 
     document.body.append(wrapper);
 
@@ -125,7 +127,7 @@ const createHoverCard = ({ wrapperId, hrefParam, fetchData, render, loadingText 
         if (data && wrapper && isMouseOver) {
           const markup = render(data);
           if (markup) {
-            wrapper.innerHTML = markup.outerHTML;
+            wrapper.replaceChildren(markup);
           }
         }
       }, delay);

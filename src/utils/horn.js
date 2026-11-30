@@ -139,11 +139,21 @@ const showHornMessage = (options) => {
     const countdown = makeElement('button', ['huntersHornMessageView__countdown']);
     makeElement('div', 'huntersHornMessageView__countdownButtonImage', '', countdown);
 
-    const svgMarkup = `<svg class="huntersHornMessageView__countdownSVG">
-        <circle r="46%" cx="50%" cy="50%" class="huntersHornMessageView__countdownCircleTrack"></circle>
-        <circle r="46%" cx="50%" cy="50%" class="huntersHornMessageView__countdownCircle" style="animation-duration: ${settings.dismiss}ms;"></circle>
-    </svg>`;
-    countdown.innerHTML += svgMarkup;
+    const svgNs = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(svgNs, 'svg');
+    svg.setAttribute('class', 'huntersHornMessageView__countdownSVG');
+
+    for (const circleClass of ['huntersHornMessageView__countdownCircleTrack', 'huntersHornMessageView__countdownCircle']) {
+      const circle = document.createElementNS(svgNs, 'circle');
+      circle.setAttribute('r', '46%');
+      circle.setAttribute('cx', '50%');
+      circle.setAttribute('cy', '50%');
+      circle.setAttribute('class', circleClass);
+      svg.append(circle);
+    }
+
+    svg.lastChild.style.animationDuration = `${settings.dismiss}ms`;
+    countdown.append(svg);
 
     countdown.addEventListener('click', () => {
       countdown.classList.add('huntersHornMessageView__countdown--complete');
