@@ -115,6 +115,9 @@ const modifySearch = async (opts) => {
     return;
   }
 
+  // The live select gets refilled when toggling, so keep a copy of the filtered options to switch back to.
+  const filteredSelect = newSelect.cloneNode(true);
+
   // make a checkbox to toggle the search
   const toggleSearch = makeElement('input', 'mhui-marketplace-search-toggle');
   toggleSearch.setAttribute('type', 'checkbox');
@@ -130,7 +133,7 @@ const modifySearch = async (opts) => {
 
   // if we default to all, then we want to show the original options but still have the new ones available.
   if (defaultToAll) {
-    newSelect.innerHTML = originalSelect.innerHTML;
+    newSelect.replaceChildren(...[...originalSelect.childNodes].map((node) => node.cloneNode(true)));
     newSelect.value = originalSelect.value;
   }
 
@@ -148,11 +151,11 @@ const modifySearch = async (opts) => {
     const currentOpts = document.querySelector('.marketplaceView-header-search');
 
     if (toggleSearch.checked) {
-      currentOpts.innerHTML = originalSelect.innerHTML;
+      currentOpts.replaceChildren(...[...originalSelect.childNodes].map((node) => node.cloneNode(true)));
       currentOpts.value = originalSelect.value;
     } else {
-      currentOpts.innerHTML = newSelect.innerHTML;
-      currentOpts.value = newSelect.value;
+      currentOpts.replaceChildren(...[...filteredSelect.childNodes].map((node) => node.cloneNode(true)));
+      currentOpts.value = filteredSelect.value;
     }
 
     initSearch(searchInputDOM);
