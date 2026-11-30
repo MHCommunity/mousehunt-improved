@@ -1,8 +1,8 @@
 # [Keyboard Shortcuts](https://www.mousehuntgame.com/preferences.php?tab=mousehunt-improved-settings#mousehunt-improved-settings-keyboard-shortcuts)
 
-Speed up your gameplay with handy keyboard shortcuts for common actions and pages. Easily customize or disable shortcuts to fit your play style.
+Navigate MouseHunt, sound the horn, and swap trap pieces with keyboard shortcuts. Customize or turn off any shortcut to fit how you play.
 
-Press `?` at any time to see the full list of available shortcuts.
+Press `?` anytime to see the full list.
 
 ## Available Shortcuts
 

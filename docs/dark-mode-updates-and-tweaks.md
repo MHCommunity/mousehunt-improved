@@ -1,6 +1,6 @@
 # [MHCT Dark Mode Tweaks](https://www.mousehuntgame.com/preferences.php?tab=mousehunt-improved-settings#mousehunt-improved-settings-dark-mode)
 
-Improves and tweaks dark mode styles, either the standalone extension or the [MHCT](https://mhct.win) version.
+Tweaks the styles for the standalone MouseHunt Dark Mode extension or [MHCT](https://mhct.win)'s dark mode.
 
 > [!NOTE]
-> This setting is only shown in the settings page if it's already enabled or if a dark mode extension is detected.
+> This only shows up in settings if you already have it turned on or if a dark mode extension is detected.

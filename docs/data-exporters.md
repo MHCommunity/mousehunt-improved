@@ -1,8 +1,8 @@
 # [Data Export](https://www.mousehuntgame.com/preferences.php?tab=mousehunt-improved-settings#mousehunt-improved-settings-data-exporters)
 
-Export data from the game, either in CSV or JSON format. Find the menu item under the "Kingdom" tab.
+Export your game data as CSV or JSON from the Kingdom menu.
 
-Currently, the following data exporters are available:
+Available exporters:
 
 - Mouse Stats by Group
 - Mouse Stats by Region
@@ -18,6 +18,4 @@ Currently, the following data exporters are available:
 - Journal Logs (when the Journal Log Tracker has saved logs)
 - Favorite Setups
 
-If you have [MH - Rank-up Forecaster (v2.0)](https://greasyfork.org/en/scripts/428461-mh-rank-up-forecaster-v2-0) installed, you can also export that data.
-
-If you have [Favorite Setups+](https://greasyfork.org/en/scripts/443164-mousehunt-favorite-setups) installed, you can also export that data.
+If you also use [MH - Rank-up Forecaster (v2.0)](https://greasyfork.org/en/scripts/428461-mh-rank-up-forecaster-v2-0) or [Favorite Setups+](https://greasyfork.org/en/scripts/443164-mousehunt-favorite-setups), you can export their data from here too.

@@ -1,6 +1,6 @@
 # [Custom Shield](https://www.mousehuntgame.com/preferences.php?tab=mousehunt-improved-settings#mousehunt-improved-settings-custom-shield)
 
-Change your shield to match events, your title, your favorite color, or just for fun!
+Swap your shield for an event shield, a color, a title shield, or something silly.
 
 ## Options
 

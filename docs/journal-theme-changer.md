@@ -1,13 +1,13 @@
 # [Journal Theme Changer](https://www.mousehuntgame.com/preferences.php?tab=mousehunt-improved-settings#mousehunt-improved-settings-journal-changer)
 
-Randomize your journal theme, randomize it daily, or change it based on your location.
+Randomize your journal theme, switch it daily, or match it to your current location.
 
 ## Features
 
-- Adds a "Randomize" button next to the "Set Theme" button at the top of your journal.
-- Lets you change your journal theme based on your location or once per day for variety.
+- Adds a "Randomize" button next to "Set Theme" at the top of your journal.
+- Can switch your journal theme automatically each day or whenever you travel.
 
 ## Options
 
-- **Randomize daily**: Automatically changes your journal theme to a random one each day.
-- **Change based on location**: Automatically updates your journal theme to match your current location (if a theme is available and unlocked).
+- **Randomize daily**: Picks a new random journal theme once a day.
+- **Change based on location**: Switches to a matching journal theme when you travel (if one exists and you've unlocked it).

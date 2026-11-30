@@ -1,5 +1,5 @@
 # [Image Upscaling & Transparency](https://www.mousehuntgame.com/preferences.php?tab=mousehunt-improved-settings#mousehunt-improved-settings-image-upscaling)
 
-Updates the images across the MouseHunt interface to use the larger and transparent versions of the images where available.
+Swaps MouseHunt's low-res images for higher-resolution versions with transparent backgrounds where available.
 
-Some of these images are not available in larger sizes by default, so they have been manually created.
+Some of these aren't provided by the game in larger sizes, so they've been upscaled or recreated manually.

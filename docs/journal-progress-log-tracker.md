@@ -1,9 +1,9 @@
 # [Journal Log Tracker](https://www.mousehuntgame.com/preferences.php?tab=mousehunt-improved-settings#mousehunt-improved-settings-journal-log-tracker)
 
-Tracks when your next journal log summary is due and gives you quick access to your past logs.
+Saves your journal progress logs as they appear and shows a countdown to the next one.
 
 ## Features
 
-- Saves your journal progress log summaries as they appear in your journal
-- Shows a countdown to when your next progress log is due on the journal button
-- View your past logs in a popup without scrolling back through your journal
+- Saves your progress log summaries automatically as they show up in your journal.
+- Shows a countdown on the journal button for when your next progress log is due.
+- Lets you browse past logs in a popup instead of scrolling back through your journal.

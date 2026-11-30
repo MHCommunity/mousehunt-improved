@@ -1,10 +1,10 @@
 # [Gift Links in Inbox](https://www.mousehuntgame.com/preferences.php?tab=mousehunt-improved-settings#mousehunt-improved-settings-gifts-in-inbox)
 
-Adds recently discovered MouseHunt gift links to a "Gift Links" tab in the inbox for easy claiming.
+Collects recent MouseHunt gift links in a "Gift Links" tab in your inbox so you can claim them without hunting down links.
 
 ## Features
 
-- Adds a "Gift Links" tab to the inbox that lists recently discovered gift links, with the gift name, who found it, and when it expires
-- Claim a gift directly from the list with a single click
-- Tracks which links you've claimed or hidden so the list stays manageable
-- Claimed gift buttons stay clickable as a link to the gift page, and failed claims offer a "Mark as claimed" link
+- Adds a "Gift Links" tab to your inbox showing recent gift links, who found them, and when they expire.
+- Claim any gift from the list in one click.
+- Remembers which links you've claimed or hidden so the list stays tidy.
+- Claimed gift buttons stay clickable as a link to the gift page, and failed claims show a "Mark as claimed" link.

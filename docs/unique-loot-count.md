@@ -1,7 +1,7 @@
 # [Unique Loot Count](https://www.mousehuntgame.com/preferences.php?tab=mousehunt-improved-settings#mousehunt-improved-settings-unique-loot-count)
 
-See how many unique loot items you've collected in your progress logs.
+Shows how many unique loot items you got in each progress log.
 
 ## Features
 
-- Displays a count of unique loot items in a progress log.
+- Adds a unique loot count to progress log entries.

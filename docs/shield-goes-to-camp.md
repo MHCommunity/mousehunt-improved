@@ -1,3 +1,3 @@
 # [Shield Goes to Camp](https://www.mousehuntgame.com/preferences.php?tab=mousehunt-improved-settings#mousehunt-improved-settings-shield-goes-to-camp)
 
-On any page that isn't the Camp page, clicking the shield will take you to the Camp page, otherwise it will take you to your Hunter Profile.
+Clicking your shield takes you to the Camp page, or to your Hunter Profile if you're already at Camp.

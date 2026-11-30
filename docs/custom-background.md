@@ -1,6 +1,6 @@
 # [Page Background](https://www.mousehuntgame.com/preferences.php?tab=mousehunt-improved-settings#mousehunt-improved-settings-custom-background)
 
-Personalize your game by changing the page background to a festive event, a solid color, or a beautiful gradient.
+Change the page background to an event background, a solid color, or a gradient.
 
 ## Options
 

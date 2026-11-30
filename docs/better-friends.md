@@ -1,15 +1,15 @@
 # [Better Friends](https://www.mousehuntgame.com/preferences.php?tab=mousehunt-improved-settings#mousehunt-improved-settings-better-friends)
 
-Makes it easier to see and keep up with other hunters.
+Adds hover profiles, corkboard emotes, private hunter notes, and scoreboard search.
 
 ## Features
 
-- **Hover Profiles**: Hover over a hunter's name in your journal, inbox, or elsewhere in the game to see a mini profile with stats and quick actions.
+- **Hover Profiles**: Hover over a hunter's name in your journal, inbox, or elsewhere in the game to see a mini profile with their stats and quick actions.
 - **Emotes**: Turns Discord-style emotes like `:jerry:` into images in map and profile corkboard messages. See the [supported emotes](#emotes).
-- **Egg Master Icon**: Shows the Egg Master icon on the profiles of hunters who are Egg Masters.
-- **On Maps Tab**: Adds an On Maps tab to the Friends page that lists which of your friends are on a map, with a button to open it.
-- **Scoreboard Search**: Adds a Scoreboards tab to hunter profiles to look up that hunter on any scoreboard. Scoreboards are grouped into sections so larger lists are easier to scan.
-- **Hunter Notes**: Keep a private note on any hunter, like "doesn't help on maps" or "this is John", from their profile. The note shows on their profile, in their hover profile, and on the Friends page, where the search box also matches note text.
+- **Egg Master Icon**: Shows the Egg Master icon on the profiles of hunters who have earned it.
+- **On Maps Tab**: Adds an On Maps tab to the Friends page listing which of your friends are currently on a map, with a button to open it.
+- **Scoreboard Search**: Adds a Scoreboards tab to hunter profiles so you can look up that hunter on any scoreboard. Scoreboards are grouped into sections so long lists are easier to scan.
+- **Hunter Notes**: Save a private note on any hunter from their profile (like "doesn't help on maps" or "this is John"). Notes show up on their profile, in their hover profile, and on the Friends page, where the search box matches note text too.
 
 ## Options
 

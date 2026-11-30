@@ -1,12 +1,7 @@
 # [Wisdom in Stat Bar](https://www.mousehuntgame.com/preferences.php?tab=mousehunt-improved-settings#mousehunt-improved-settings-wisdom-in-stat-bar)
 
-See your [wisdom](https://mhwiki.hitgrab.com/wiki/index.php/Wisdom) value directly in the stat bar for quick reference.
-
-## Features
-
-- Adds your current wisdom to the stat bar so you can always see it at a glance.
-- Makes it easier to track your progress toward new titles and bonuses.
+Adds your current [wisdom](https://mhwiki.hitgrab.com/wiki/index.php/Wisdom) to the stat bar so you don't have to open your profile to check it.
 
 ## Options
 
-- **Update automatically**: If enabled, your wisdom value updates automatically; otherwise, it updates when you click the stat bar.
+- **Update automatically**: Keeps your wisdom value updated automatically; otherwise it updates when you click the stat bar.

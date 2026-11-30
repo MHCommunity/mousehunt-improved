@@ -1,8 +1,8 @@
 # [FLRT Helper](https://www.mousehuntgame.com/preferences.php?tab=mousehunt-improved-settings#mousehunt-improved-settings-flrt-helper)
 
-Return Tradables to a Maptain more easily
+Makes it faster to return tradable loot to a Maptain.
 
 ## Features
 
-- When you open a chest from a map, a "Return to Maptain" button appears.
-- Choose which tradable items to send directly to the Maptain
+- Adds a "Return to Maptain" button when you open a chest from a map.
+- Lets you pick which tradable items to send straight to the Maptain.
