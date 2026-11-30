@@ -148,6 +148,14 @@ const doPageStuff = async (page) => {
   const journalEntriesForPage = await getPageEntries(page);
   journalEntryContainer.querySelector('.journal-history-loading')?.remove();
 
+  // Reading the page found where the game's pages end, so the pager can match the history.
+  const pagesBefore = totalPages;
+  await doJournalHistory();
+  if (totalPages !== pagesBefore && pager?.getCurrentPage() > totalPages) {
+    pager.showPage(totalPages);
+    return;
+  }
+
   // The page may have changed while the entries were loading.
   if (!journalEntryContainer.isConnected || pager?.getCurrentPage() !== page) {
     return;
@@ -174,6 +182,23 @@ const doPageStuff = async (page) => {
 let boundaryCache = { key: '', boundary: null };
 
 /**
+ * Get the key the game boundary is cached under: a new entry shifts every page, and it gets
+ * saved too, so the count makes a good key.
+ *
+ * @param {number} entryCount The number of saved entries.
+ *
+ * @return {string|null} The key, or null when the journal isn't showing.
+ */
+const getBoundaryKey = (entryCount) => {
+  const container = document.querySelector('#journalContainer');
+  if (!container?.dataset.size) {
+    return null;
+  }
+
+  return `${container.dataset.size}-${container.dataset.owner}-${entryCount}`;
+};
+
+/**
  * Find where the game's own pages stop.
  *
  * The game doesn't sort entries strictly by ID: a base or charm entry can come after the
@@ -181,19 +206,19 @@ let boundaryCache = { key: '', boundary: null };
  * and paging by ID alone repeats or skips an entry where the game's pages end. Reading the
  * game's last two pages shows which entries it covered.
  *
- * @return {Promise<Object|null>} The entries the game pushed past its last page and the lowest
- *                                ID on that page, or null if the game's pages couldn't be read.
+ * @return {Promise<Object|null>} The entries the game pushed past its last pages, the lowest ID
+ *                                on those pages, and how many saved entries the history pages
+ *                                hold, or null if the game's pages couldn't be read.
  */
 const getGameBoundary = async () => {
   const container = document.querySelector('#journalContainer');
   const size = container?.dataset.size;
   const owner = container?.dataset.owner;
-  if (!size) {
+  const cacheKey = getBoundaryKey(await dbGetCount('journal'));
+  if (!cacheKey) {
     return null;
   }
 
-  // A new entry shifts every page, and it gets saved too, so the count makes a good key.
-  const cacheKey = `${size}-${owner}-${await dbGetCount('journal')}`;
   if (boundaryCache.key === cacheKey) {
     return boundaryCache.boundary;
   }
@@ -215,15 +240,18 @@ const getGameBoundary = async () => {
   }
 
   const shown = new Set([...previousIds, ...lastIds]);
-  const lowest = Math.min(...lastIds);
   const highest = Math.max(...lastIds);
 
-  // Saved entries in the last page's ID range that the game held back for a later page come
-  // next. The page before it counts as shown too, in case one of its entries falls in the range.
-  const inRange = await dbGetKeysPage('journal', 0, perPage * 4, IDBKeyRange.bound(lowest, highest, true, true));
-  const pushedBack = inRange.filter((id) => !shown.has(id));
+  // An entry on the page before the last can have a lower ID than anything on the last page, so
+  // the history starts below the lowest ID on either page.
+  const lowest = Math.min(...shown);
 
-  boundaryCache = { key: cacheKey, boundary: { pushedBack, lowest } };
+  // Saved entries in that ID range that the game held back for a later page come next.
+  const inRange = await dbGetKeysPage('journal', 0, perPage * 20, IDBKeyRange.bound(lowest, highest, true, true));
+  const pushedBack = inRange.filter((id) => !shown.has(id));
+  const olderCount = await dbGetCount('journal', IDBKeyRange.upperBound(lowest, true));
+
+  boundaryCache = { key: cacheKey, boundary: { pushedBack, lowest, historyCount: pushedBack.length + olderCount } };
 
   return boundaryCache.boundary;
 };
@@ -532,7 +560,10 @@ const doJournalHistory = async () => {
 
   const entryCount = await dbGetCount('journal');
 
-  totalPages = Math.ceil(entryCount / perPage);
+  // Once a history page has found where the game's pages end, size the pager from the entries
+  // the history pages actually show. Until then, count every saved entry.
+  const boundary = boundaryCache.key && boundaryCache.key === getBoundaryKey(entryCount) ? boundaryCache.boundary : null;
+  totalPages = boundary ? defaultPages + Math.ceil(boundary.historyCount / perPage) : Math.ceil(entryCount / perPage);
   totalPages = totalPages <= defaultPages ? defaultPages : totalPages;
   if (totalPages <= defaultPages) {
     return;

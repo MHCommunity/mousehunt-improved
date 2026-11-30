@@ -698,16 +698,17 @@ const dbGetAllKeys = async (databaseName) => {
 /**
  * Get the count of items in the given IndexedDB database.
  *
- * @param {string} databaseName The name of the database to get the count from.
+ * @param {string}           databaseName The name of the database to get the count from.
+ * @param {IDBKeyRange|null} [range]      Only count keys in this range.
  *
  * @return {Promise<number>} Promise that resolves with the count of items.
  */
-const dbGetCount = async (databaseName) => {
+const dbGetCount = async (databaseName, range = null) => {
   return dbOperation(
     databaseName,
     'readonly',
     (objectStore, setResult, setError) => {
-      const request = objectStore.count();
+      const request = range ? objectStore.count(range) : objectStore.count();
       request.onsuccess = (event) => setResult(event.target.result);
       handleRequestError(request, setError);
     },
