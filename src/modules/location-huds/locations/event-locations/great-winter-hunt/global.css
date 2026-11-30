@@ -142,7 +142,7 @@ button.campHudSnowballShowdownView__buyButton {
 
 .snowballShowdownView-reward-item {
   display: flex;
-  flex-flow: column nowrap;
+  flex-direction: row;
   align-items: center;
   justify-content: center;
 }

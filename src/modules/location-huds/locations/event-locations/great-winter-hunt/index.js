@@ -1,20 +1,9 @@
-import {
-  addExternalStyles,
-  addHudStyles,
-  addStyles,
-  getCurrentLocation,
-  getData,
-  makeElement,
-  makeMathButtons,
-  makeMhButton,
-  onDialogShow,
-  onEvent,
-  onRequest,
-  parseNumber,
-} from '@utils';
+import { addHudStyles, addStyles, getCurrentLocation, getData, makeElement, makeMathButtons, makeMhButton, onDialogShow, onEvent, onRequest, parseNumber } from '@utils';
 
+import globalStyles from './global.css';
 import styles from './styles.css';
 import addHudListener from '../../../shared/hud-listener';
+import { snowballShowdownHelper } from './snowball-showdown-helper';
 
 /**
  * Update the footer with the possible golems that can be made.
@@ -386,10 +375,11 @@ const giftingPopup = () => {
  * Always active.
  */
 const greatWinterHuntGlobal = () => {
-  addExternalStyles('great-winter-hunt-global.css');
+  addStyles(globalStyles, 'location-hud-events-great-winter-hunt-global');
   addStyles(maybeHideAdventCalendarInMenu(), 'location-hud-events-great-winter-hunt');
   onDialogShow('adventCalendarPopup', adventCalendarPopup);
   onDialogShow('winter_hunt_profile_tree_possible_gifts', giftingPopup);
+  snowballShowdownHelper();
 };
 
 /**
