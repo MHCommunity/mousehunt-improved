@@ -7,11 +7,18 @@ import { getOffsets, getShapeType, shapes } from './shapes';
 // hits. Where a branch has more layouts than its share, it samples them instead of counting all.
 const WORK_BUDGET = 400_000;
 
-// The smallest share any one branch gets.
+// The smallest share any one branch gets, as long as the total stays under MAX_TOTAL_WORK.
 const MIN_BRANCH_BUDGET = 1500;
 
-// A ceiling on the ways of covering the hits, so a strange board can't freeze the page.
-const BRANCH_LIMIT = 20_000;
+// A ceiling on the work for one board, whatever the number of branches.
+const MAX_TOTAL_WORK = 1_200_000;
+
+// A ceiling on the ways of covering the hits to visit one by one. Past it, random branches are
+// sampled instead.
+const BRANCH_LIMIT = 5000;
+
+// How many random branches to sample when there are too many to visit.
+const BRANCH_SAMPLES = 2000;
 
 // Tile masks are three 32-bit words, which covers boards of up to 96 tiles.
 const MAX_TILES = 96;
@@ -247,18 +254,18 @@ const solveBoard = (game) => {
    * @param {number[]} occupied The tiles already taken.
    * @param {number}   budget   Roughly how many layouts this branch may look at.
    *
-   * @return {Object} The number of layouts and the per-placement counts.
+   * @return {Object} The number of layouts, the per-placement counts, and whether they were counted exactly.
    */
   const countFree = (free, occupied, budget) => {
     const candidates = free.map((shapeId) => placements[shapeId].filter((placement) => !overlaps(placement.mask, occupied)));
     const counts = candidates.map((list) => new Float64Array(list.length));
 
     if (!free.length) {
-      return { count: 1, candidates, counts };
+      return { count: 1, candidates, counts, exact: true };
     }
 
     if (candidates.some((list) => !list.length)) {
-      return { count: 0, candidates, counts };
+      return { count: 0, candidates, counts, exact: true };
     }
 
     const product = candidates.reduce((sum, list) => sum * list.length, 1);
@@ -286,7 +293,7 @@ const solveBoard = (game) => {
         return sum;
       };
 
-      return { count: place(0, occupied), candidates, counts };
+      return { count: place(0, occupied), candidates, counts, exact: true };
     }
 
     // Too many to count, so try random layouts and scale up the ones that fit.
@@ -319,12 +326,69 @@ const solveBoard = (game) => {
     const scale = product / samples;
     counts.forEach((list) => list.forEach((value, i) => (list[i] = value * scale)));
 
-    return { count: accepted * scale, candidates, counts };
+    return { count: accepted * scale, candidates, counts, exact: false };
   };
+
+  // Tiles some shape could still be on. A counted branch marks only the placements used in a
+  // full layout. Sampling can miss a rare layout, so a sampled branch marks every placement that
+  // could be part of one; a tile is only ruled out when nothing can reach it.
+  const possible = new Uint8Array(tileCount);
+
+  /**
+   * Count the layouts in one branch and add them to the totals.
+   *
+   * @param {Object}   branch          The branch.
+   * @param {number[]} branch.free     The shapes left to place anywhere open.
+   * @param {number[]} branch.occupied The tiles the shapes over the hits take.
+   * @param {Object[]} branch.placed   The placements over the hits.
+   * @param {number}   budget          Roughly how many layouts this branch may look at.
+   * @param {number}   weight          How much this branch stands for, when branches are sampled.
+   */
+  const addBranch = ({ free, occupied, placed }, budget, weight = 1) => {
+    const { count, candidates, counts, exact } = countFree(free, occupied, budget);
+
+    if (count || !exact) {
+      placed.forEach((placement) => placement.tiles.forEach((index) => (possible[index] = 1)));
+      candidates.forEach((list, level) =>
+        list.forEach((placement, i) => {
+          if (!exact || counts[level][i]) {
+            placement.tiles.forEach((index) => (possible[index] = 1));
+          }
+        })
+      );
+    }
+
+    if (!count) {
+      return;
+    }
+
+    total += count * weight;
+    placed.forEach((placement) => placement.tiles.forEach((index) => (coverage[placement.shapeId][index] += count * weight)));
+    candidates.forEach((list, level) => {
+      list.forEach((placement, i) => {
+        const used = counts[level][i];
+        if (used) {
+          placement.tiles.forEach((index) => (coverage[placement.shapeId][index] += used * weight));
+        }
+      });
+    });
+  };
+
+  /**
+   * List the ways a free shape can cover a hit without overlapping what's placed.
+   *
+   * @param {number[]} free     The shapes not placed yet.
+   * @param {number[]} occupied The tiles taken by placed shapes.
+   * @param {number}   hit      The hit to cover.
+   *
+   * @return {Object[]} The placements.
+   */
+  const getCovers = (free, occupied, hit) => free.flatMap((shapeId) => byTile[shapeId][hit].filter((placement) => !overlaps(placement.mask, occupied)));
 
   // First find every way to cover the hits with hidden shapes. Each is a branch, and the shapes
   // left over in a branch can go anywhere that's still open.
   const branches = [];
+  let tooMany = false;
 
   /**
    * Place shapes over the hits one at a time, saving each full cover as a branch.
@@ -335,8 +399,12 @@ const solveBoard = (game) => {
    * @param {Object[]} placed    The placements chosen so far.
    */
   const coverHits = (free, occupied, uncovered, placed) => {
+    if (tooMany) {
+      return;
+    }
+
     if (branches.length >= BRANCH_LIMIT) {
-      approximate = true;
+      tooMany = true;
       return;
     }
 
@@ -346,56 +414,60 @@ const solveBoard = (game) => {
       return;
     }
 
-    for (const shapeId of free) {
-      for (const placement of byTile[shapeId][hit]) {
-        if (overlaps(placement.mask, occupied)) {
-          continue;
-        }
-
-        coverHits(
-          free.filter((id) => id !== shapeId),
-          union(occupied, placement.mask),
-          without(uncovered, placement.mask),
-          [...placed, placement]
-        );
-      }
+    for (const placement of getCovers(free, occupied, hit)) {
+      coverHits(
+        free.filter((id) => id !== placement.shapeId),
+        union(occupied, placement.mask),
+        without(uncovered, placement.mask),
+        [...placed, placement]
+      );
     }
   };
 
-  coverHits(
-    remaining.map((_, shapeId) => shapeId),
-    emptyMask(),
-    hitMask,
-    []
-  );
+  const allShapes = remaining.map((_, shapeId) => shapeId);
+  coverHits(allShapes, emptyMask(), hitMask, []);
 
-  // Then count the layouts in each branch, sharing the work budget between them.
-  const budget = Math.max(MIN_BRANCH_BUDGET, Math.floor(WORK_BUDGET / Math.max(1, branches.length)));
+  if (tooMany) {
+    // Too many branches to visit them all, and the first ones found all start the same way, so
+    // they'd skew the chances. Instead walk random paths through the branches, weighting each
+    // branch reached by how unlikely the path to it was, which averages out to the full count.
+    approximate = true;
+    const budget = Math.max(1, Math.floor((MAX_TOTAL_WORK - WORK_BUDGET) / BRANCH_SAMPLES));
 
-  // Tiles some shape could still be on. Sampling can miss a rare tile, so this is worked out
-  // from the placements themselves; a tile is only ruled out when nothing can reach it.
-  const possible = new Uint8Array(tileCount);
+    for (let sample = 0; sample < BRANCH_SAMPLES; sample++) {
+      let free = allShapes;
+      let occupied = emptyMask();
+      let uncovered = hitMask;
+      const placed = [];
+      let weight = 1;
 
-  for (const { free, occupied, placed } of branches) {
-    const { count, candidates, counts } = countFree(free, occupied, budget);
+      for (let hit = lowestBit(uncovered); -1 !== hit; hit = lowestBit(uncovered)) {
+        const covers = getCovers(free, occupied, hit);
+        if (!covers.length) {
+          weight = 0;
+          break;
+        }
 
-    placed.forEach((placement) => placement.tiles.forEach((index) => (possible[index] = 1)));
-    candidates.forEach((list) => list.forEach((placement) => placement.tiles.forEach((index) => (possible[index] = 1))));
+        const placement = covers[Math.floor(random() * covers.length)];
+        weight *= covers.length;
+        free = free.filter((id) => id !== placement.shapeId);
+        occupied = union(occupied, placement.mask);
+        uncovered = without(uncovered, placement.mask);
+        placed.push(placement);
+      }
 
-    if (!count) {
-      continue;
+      if (weight) {
+        addBranch({ free, occupied, placed }, budget, weight);
+      }
     }
 
-    total += count;
-    placed.forEach((placement) => placement.tiles.forEach((index) => (coverage[placement.shapeId][index] += count)));
-    candidates.forEach((list, level) => {
-      list.forEach((placement, i) => {
-        const used = counts[level][i];
-        if (used) {
-          placement.tiles.forEach((index) => (coverage[placement.shapeId][index] += used));
-        }
-      });
-    });
+    // Placements the sampled paths didn't reach could still hold a shape.
+    placements.forEach((list) => list.forEach((placement) => placement.tiles.forEach((index) => (possible[index] = 1))));
+  } else {
+    // Then count the layouts in each branch, sharing the work budget between them.
+    const branchCount = Math.max(1, branches.length);
+    const budget = Math.max(Math.floor(WORK_BUDGET / branchCount), Math.min(MIN_BRANCH_BUDGET, Math.floor(MAX_TOTAL_WORK / branchCount)), 1);
+    branches.forEach((branch) => addBranch(branch, budget));
   }
 
   if (!total) {
