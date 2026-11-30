@@ -21,7 +21,7 @@ await esbuild.build({
 const loader = [
   '// ==UserScript==',
   '// @name        🐭️ MouseHunt Improved',
-  '// @description Improve your MouseHunt experience. Please only use this when the extension is not available.',
+  '// @description Enhance MouseHunt with a cleaner, more useful UI, sorted maps, drop rates, plenty of customization options, dark mode, and more. Please only use this when the extension is not available.',
   `// @version     ${version}`,
   '// @license     MIT',
   '// @author      bradp',
