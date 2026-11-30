@@ -30,6 +30,9 @@ import styles from './styles.css';
 
 const recentMonths = 6;
 
+// Classes the game adds while a new entry animates in. They shouldn't be saved or replayed.
+const transientClasses = new Set(['newEntry', 'animate', 'animated']);
+
 // A few years of steady hunting. Past this, the oldest entries are deleted once the hunter agrees.
 const maxEntries = 125_000;
 
@@ -95,7 +98,7 @@ const makeEntriesMarkup = (entries) => {
         }
       }
 
-      let html = `<div class="${escapeHtml(entry.type.filter((cls) => !['newEntry', 'animate'].includes(cls)).join(' '))}" data-entry-id="${escapeHtml(entry.id)}" data-mouse-type="${escapeHtml(entry.mouse || '')}">`;
+      let html = `<div class="${escapeHtml(entry.type.filter((cls) => !transientClasses.has(cls)).join(' '))}" data-entry-id="${escapeHtml(entry.id)}" data-mouse-type="${escapeHtml(entry.mouse || '')}">`;
       if (entry.mouse && miceThumbs.length) {
         const mouseImages = miceThumbsMap ? miceThumbsMap.get(entry.mouse) : miceThumbs.find((mouse) => mouse.type === entry.mouse);
         if (mouseImages) {
@@ -342,7 +345,7 @@ const saveToDatabase = async (model) => {
     date: date[0] ? date[0].trim() : '0:00',
     location: location ? location.innerText : '',
     text: model.html,
-    type: [...model.classes].filter((cls) => !['newEntry', 'animate'].includes(cls)),
+    type: [...model.classes].filter((cls) => !transientClasses.has(cls)),
     mouse: model.mouseType || null,
     image: entryImage ? entryImage.innerHTML : null,
   };
