@@ -1,0 +1,117 @@
+.mh-ssh-bar {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 8px;
+  margin-bottom: 5px;
+  font-size: 11px;
+  line-height: 15px;
+  color: #fff;
+  background: #3e71be;
+  border-radius: 3px;
+  box-shadow: 0 0 1px #103060 inset;
+}
+
+.mh-ssh-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+}
+
+.mh-ssh-stat-best {
+  font-weight: 700;
+  color: #ffe27a;
+}
+
+.mh-ssh-toggle {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.mh-ssh-toggle-input {
+  margin: 0;
+  accent-color: #ffd84d;
+  color-scheme: light;
+}
+
+.mh-ssh .mh-ssh-tile {
+  position: absolute;
+  inset: 5px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  border-radius: 8px;
+  transition: opacity 0.2s;
+}
+
+.mh-ssh .mh-ssh-level-1 {
+  background: rgb(255 236 160 / 55%);
+}
+
+.mh-ssh .mh-ssh-level-2 {
+  background: rgb(255 212 92 / 75%);
+  box-shadow: inset 0 0 0 2px rgb(230 170 40 / 70%);
+}
+
+.mh-ssh .mh-ssh-level-3 {
+  background: rgb(255 173 51 / 85%);
+  box-shadow: inset 0 0 0 2px rgb(215 125 10 / 80%);
+}
+
+.mh-ssh .mh-ssh-level-4 {
+  background: rgb(255 128 0 / 90%);
+  box-shadow: inset 0 0 0 2px rgb(195 85 0 / 85%);
+}
+
+.mh-ssh .mh-ssh-level-5 {
+  background: rgb(224 78 0 / 95%);
+  box-shadow: inset 0 0 0 2px rgb(160 45 0 / 90%);
+}
+
+.mh-ssh .mh-ssh-chance {
+  padding: 1px 5px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 14px;
+  color: #fff;
+  background: rgb(16 40 90 / 80%);
+  border-radius: 8px;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.mh-ssh.mh-ssh-show-all .mh-ssh-chance,
+.mh-ssh .snowballShowdownView-board-row-cell:hover .mh-ssh-chance {
+  opacity: 1;
+}
+
+.mh-ssh .mh-ssh-best .mh-ssh-tile {
+  inset: 4px;
+  box-shadow: 0 0 0 2px #102a5a;
+}
+
+.mh-ssh .mh-ssh-best .mh-ssh-chance {
+  padding: 3px;
+  font-size: 14px;
+  line-height: 18px;
+  color: #fff;
+  background: #102a5a;
+}
+
+.mh-ssh .mh-ssh-none .mh-ssh-tile {
+  background: rgb(16 32 64 / 40%);
+}
+
+.mh-ssh .mh-ssh-none .mh-ssh-chance {
+  display: none;
+}
+
+.mh-ssh .mh-ssh-pending .mh-ssh-tile {
+  opacity: 0.2;
+}
