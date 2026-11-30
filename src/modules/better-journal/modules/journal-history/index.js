@@ -9,6 +9,7 @@ import {
   dbGetCount,
   dbGetKeysPage,
   dbSet,
+  doRequest,
   escapeHtml,
   getCurrentPage,
   getData,
@@ -170,6 +171,63 @@ const doPageStuff = async (page) => {
   await processJournalEntries(journalEntryContainer);
 };
 
+let boundaryCache = { key: '', boundary: null };
+
+/**
+ * Find where the game's own pages stop.
+ *
+ * The game doesn't sort entries strictly by ID: a base or charm entry can come after the
+ * catch it was part of. So the newest saved IDs aren't exactly the entries the game shows,
+ * and paging by ID alone repeats or skips an entry where the game's pages end. Reading the
+ * game's last two pages shows which entries it covered.
+ *
+ * @return {Promise<Object|null>} The entries the game pushed past its last page and the lowest
+ *                                ID on that page, or null if the game's pages couldn't be read.
+ */
+const getGameBoundary = async () => {
+  const container = document.querySelector('#journalContainer');
+  const size = container?.dataset.size;
+  const owner = container?.dataset.owner;
+  if (!size) {
+    return null;
+  }
+
+  // A new entry shifts every page, and it gets saved too, so the count makes a good key.
+  const cacheKey = `${size}-${owner}-${await dbGetCount('journal')}`;
+  if (boundaryCache.key === cacheKey) {
+    return boundaryCache.boundary;
+  }
+
+  const pageIds = async (page) => {
+    const data = await doRequest('managers/ajax/pages/journal.php', { page, size, owner });
+    const journalPage = data?.journal_page;
+    if (!journalPage) {
+      return null;
+    }
+
+    const markup = [journalPage.entries_string, journalPage.left_column_string, journalPage.right_column_string].join('');
+    return [...markup.matchAll(/data-entry-id=['"](\d+)['"]/g)].map((match) => Number(match[1]));
+  };
+
+  const [previousIds, lastIds] = await Promise.all([defaultPages > 1 ? pageIds(defaultPages - 1) : [], pageIds(defaultPages)]);
+  if (!previousIds || !lastIds?.length) {
+    return null;
+  }
+
+  const shown = new Set([...previousIds, ...lastIds]);
+  const lowest = Math.min(...lastIds);
+  const highest = Math.max(...lastIds);
+
+  // Saved entries in the last page's ID range that the game held back for a later page come
+  // next. The page before it counts as shown too, in case one of its entries falls in the range.
+  const inRange = await dbGetKeysPage('journal', 0, perPage * 4, IDBKeyRange.bound(lowest, highest, true, true));
+  const pushedBack = inRange.filter((id) => !shown.has(id));
+
+  boundaryCache = { key: cacheKey, boundary: { pushedBack, lowest } };
+
+  return boundaryCache.boundary;
+};
+
 /**
  * Read one page of saved entries, newest first. Entry IDs go up over time, so walking
  * the keys backwards gives the newest entries without reading the rest.
@@ -179,7 +237,21 @@ const doPageStuff = async (page) => {
  * @return {Promise<Array>} The entries on that page.
  */
 const getPageEntries = async (page) => {
-  const ids = await dbGetKeysPage('journal', (page - 1) * perPage, perPage);
+  let ids;
+
+  const boundary = await getGameBoundary();
+  if (boundary) {
+    const offset = (page - defaultPages - 1) * perPage;
+    const { pushedBack, lowest } = boundary;
+
+    ids = pushedBack.slice(offset, offset + perPage);
+    if (ids.length < perPage) {
+      const olderIds = await dbGetKeysPage('journal', Math.max(0, offset - pushedBack.length), perPage - ids.length, IDBKeyRange.upperBound(lowest, true));
+      ids.push(...olderIds);
+    }
+  } else {
+    ids = await dbGetKeysPage('journal', (page - 1) * perPage, perPage);
+  }
 
   // dbGet deletes a record it can't read, so one corrupt entry drops out instead of
   // blanking the page.

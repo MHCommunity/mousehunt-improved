@@ -736,17 +736,18 @@ const dbDeleteAll = async (databaseName) => {
  * @param {string} databaseName The name of the database to read.
  * @param {number} offset       How many keys to skip.
  * @param {number} limit        How many keys to return.
+ * @param {IDBKeyRange|null} [range] Only read keys in this range.
  *
  * @return {Promise<Array>} The keys, or an empty array if unavailable.
  */
-const dbGetKeysPage = async (databaseName, offset, limit) => {
+const dbGetKeysPage = async (databaseName, offset, limit, range = null) => {
   return dbOperation(
     databaseName,
     'readonly',
     (objectStore, setResult, setError) => {
       const keys = [];
       let skipped = offset <= 0;
-      const request = objectStore.openKeyCursor(null, 'prev');
+      const request = objectStore.openKeyCursor(range, 'prev');
       handleRequestError(request, setError);
 
       request.onsuccess = (event) => {
