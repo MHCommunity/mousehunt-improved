@@ -1,4 +1,5 @@
 import { dbGet, dbSet } from './db';
+import { escapeHtml } from './elements';
 import { getCurrentLocationName } from './location-current';
 import { prepareLifecycleCallback } from './lifecycle';
 
@@ -27,10 +28,10 @@ const replaceJournalEntry = (entry, opts = {}) => {
     date = location;
   }
 
-  entry.outerHTML = `<div class="entry ${classes.join(' ')}" data-entry-id="journal-entry-${opts.id}">
-    ${image ? `<div class="journalimage"><img src="${image}" alt="" /></div>` : ''}
+  entry.outerHTML = `<div class="entry ${escapeHtml(classes.join(' '))}" data-entry-id="journal-entry-${escapeHtml(opts.id)}">
+    ${image ? `<div class="journalimage"><img src="${escapeHtml(image)}" alt="" /></div>` : ''}
     <div class="journalbody">
-      ${date ? `<div class="journaldate">${date}</div>` : ''}
+      ${date ? `<div class="journaldate">${escapeHtml(date)}</div>` : ''}
       <div class="journaltext">${text}</div>
     </div>
   </div>`;

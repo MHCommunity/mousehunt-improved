@@ -1,4 +1,4 @@
-import { addStyles, addSubmenuItem, createPopup, getData, travelTo } from '@utils';
+import { addStyles, addSubmenuItem, createPopup, escapeHtml, getData, travelTo } from '@utils';
 
 import { formatRotationTime, getLocationRotation, rotationLocations } from '@utils/shared/location-rotations';
 
@@ -45,7 +45,7 @@ const getStageLabel = (stage) => {
  */
 const buildLocationMarkup = (rotation) => {
   const environment = environments.find((env) => env.id === rotation.id);
-  const image = environment?.image ? `<div class="mh-timers-image" style="background-image: url(${environment.image});"></div>` : '';
+  const image = environment?.image ? `<div class="mh-timers-image" style="background-image: url(${escapeHtml(environment.image)});"></div>` : '';
 
   const stages = rotation.upcoming
     .slice(0, upcomingLimit)

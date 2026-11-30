@@ -9,6 +9,7 @@ import {
   dbGetCount,
   dbGetKeysPage,
   dbSet,
+  escapeHtml,
   getCurrentPage,
   getData,
   getFlag,
@@ -94,11 +95,11 @@ const makeEntriesMarkup = (entries) => {
         }
       }
 
-      let html = `<div class="${entry.type.filter((cls) => !['newEntry', 'animate'].includes(cls)).join(' ')}" data-entry-id="${entry.id}" data-mouse-type="${entry.mouse || ''}">`;
+      let html = `<div class="${escapeHtml(entry.type.filter((cls) => !['newEntry', 'animate'].includes(cls)).join(' '))}" data-entry-id="${escapeHtml(entry.id)}" data-mouse-type="${escapeHtml(entry.mouse || '')}">`;
       if (entry.mouse && miceThumbs.length) {
         const mouseImages = miceThumbsMap ? miceThumbsMap.get(entry.mouse) : miceThumbs.find((mouse) => mouse.type === entry.mouse);
         if (mouseImages) {
-          html += `<div class="journalimage"><a onclick="hg.views.MouseView.show('${entry.mouse}'); return false;"><img src="${mouseImages.thumb}" alt="${mouseImages.name}" title="${mouseImages.name}" /></a></div>`;
+          html += `<div class="journalimage"><a onclick="hg.views.MouseView.show('${escapeHtml(entry.mouse)}'); return false;"><img src="${escapeHtml(mouseImages.thumb)}" alt="${escapeHtml(mouseImages.name)}" title="${escapeHtml(mouseImages.name)}" /></a></div>`;
         }
       }
 
@@ -111,8 +112,8 @@ const makeEntriesMarkup = (entries) => {
       html += `<div class="journalbody">
         <div class="journalactions"></div>
         <div class="journalenvdate">
-          <div class="journaldate">${entry.date} - </div>
-          <div class="journalenvironment">${entry.location}</div>
+          <div class="journaldate">${escapeHtml(entry.date)} - </div>
+          <div class="journalenvironment">${escapeHtml(entry.location)}</div>
           <span class="history-timestamp">${timestamp}</span>
         </div>
         <div class="journaltext">${entry.text}</div>
