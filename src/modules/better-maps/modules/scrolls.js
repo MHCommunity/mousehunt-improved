@@ -1,4 +1,4 @@
-import { getSetting, makeElement, waitForElement } from '@utils';
+import { getSetting, makeElement, replaceTextInElement, waitForElement } from '@utils';
 
 const boundSubtabs = new WeakSet();
 
@@ -18,15 +18,14 @@ const updateScrollContent = (scroll) => {
   }
 
   // Replace the bold loot list with a comma separated list.
-  const matches = content.innerHTML.match(/<b>• (.*?)<\/b>/g);
-  if (matches && matches.length > 1) {
-    let replacements = matches.map((match) => match.replaceAll(/<b>• (.*?)<\/b>/g, '$1'));
+  const matches = [...content.querySelectorAll('b')].filter((bold) => !bold.attributes.length && bold.textContent.startsWith('• '));
+  if (matches.length > 1) {
+    let replacements = matches.map((match) => match.textContent.slice(2));
     const last = replacements.pop();
     replacements = replacements.map((replacement, index) => (index < replacements.length - 1 ? replacement + ',' : replacement + ', and'));
     replacements.push(last);
 
-    let replacementIndex = 0;
-    content.innerHTML = content.innerHTML.replaceAll(/<b>• (.*?)<\/b>/g, () => replacements[replacementIndex++]);
+    matches.forEach((match, index) => match.replaceWith(document.createTextNode(replacements[index])));
   }
 
   let auras = [];
@@ -61,11 +60,10 @@ const updateScrollContent = (scroll) => {
         title.textContent = title.textContent.replace("Opening this map's reward will give hunters ", "This map's reward gives you ");
       }
 
-      aura.innerHTML = aura.innerHTML
-        .replace('This special Trap Aura', 'This ')
-        .replace('with the chance at the following additional loot:', 'with the chance of ')
-        .replace('- Chrome Theme Scrap II', 'Chrome Theme Scrap II')
-        .replace('- Chrome Charms', ' and Chrome Charms.');
+      replaceTextInElement(aura, 'This special Trap Aura', 'This ');
+      replaceTextInElement(aura, 'with the chance at the following additional loot:', 'with the chance of ');
+      replaceTextInElement(aura, '- Chrome Theme Scrap II', 'Chrome Theme Scrap II');
+      replaceTextInElement(aura, '- Chrome Charms', ' and Chrome Charms.');
     });
   }
 };

@@ -1,4 +1,4 @@
-import { onRequest } from '@utils';
+import { onRequest, replaceTextInElement } from '@utils';
 
 /**
  * Change the text in the Kings Calibrator promo.
@@ -6,7 +6,7 @@ import { onRequest } from '@utils';
 const kingsPromoTextChange = () => {
   const kingsPromo = document.querySelector('.shopsPage-kingsCalibratorPromo');
   if (kingsPromo) {
-    kingsPromo.innerHTML = kingsPromo.innerHTML.replace('and even', 'and');
+    replaceTextInElement(kingsPromo, 'and even', 'and');
   }
 };
 

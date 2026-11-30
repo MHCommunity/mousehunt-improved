@@ -1,4 +1,17 @@
-import { addStyles, getCurrentSubtab, getCurrentTab, getData, getFlag, getUserItems, isUserTitleAtLeast, makeElement, onNavigation, onOverlayChange, onRequest } from '@utils';
+import {
+  addStyles,
+  getCurrentSubtab,
+  getCurrentTab,
+  getData,
+  getFlag,
+  getUserItems,
+  isUserTitleAtLeast,
+  makeElement,
+  onNavigation,
+  onOverlayChange,
+  onRequest,
+  replaceTextInElement,
+} from '@utils';
 
 import m400 from './modules/m400';
 import styles from './styles.css';
@@ -38,7 +51,7 @@ const updateObjectiveFooterDisplay = () => {
 
   const newHref = footerText.getAttribute('href').replace('subtab', 'sub_tab');
   footerText.setAttribute('href', `${newHref}#smashQuest`);
-  footerText.innerHTML = footerText.innerHTML.replace("Don't like an assignment? Cancel it by smashing the assignment ", 'Cancel this assignment by smashing it ');
+  replaceTextInElement(footerText, "Don't like an assignment? Cancel it by smashing the assignment ", 'Cancel this assignment by smashing it ');
 
   footerText.addEventListener('click', (e) => {
     e.preventDefault();
@@ -329,7 +342,7 @@ const updateAssignmentList = async () => {
     return;
   }
 
-  resources.innerHTML = resources.innerHTML.replace('You have:', '');
+  replaceTextInElement(resources, 'You have:', '');
 
   const tomeDetails = await getUserItems([
     'library_boss_trinket', // not a tome but we want it here.

@@ -59,6 +59,29 @@ const escapeHtml = (value = '') => {
 };
 
 /**
+ * Replace the first occurrence of a string in an element's text nodes.
+ *
+ * Edits the text in place, so the element's children and the game's event listeners are kept.
+ *
+ * @param {Element} element The element to search.
+ * @param {string}  search  The text to find.
+ * @param {string}  replace The replacement text.
+ *
+ * @return {boolean} Whether the text was found.
+ */
+const replaceTextInElement = (element, search, replace) => {
+  const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+  while (walker.nextNode()) {
+    if (walker.currentNode.nodeValue.includes(search)) {
+      walker.currentNode.nodeValue = walker.currentNode.nodeValue.replace(search, replace);
+      return true;
+    }
+  }
+
+  return false;
+};
+
+/**
  * Make an element, append it to a parent, and return the new element.
  *
  * Same as makeElement, but drops empty entries from a classes array.
@@ -726,6 +749,7 @@ export {
   makeElement,
   makeLink,
   replaceOrAppend,
+  replaceTextInElement,
   makeFavoriteButton,
   makeTooltip,
   makePage,

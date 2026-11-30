@@ -1,4 +1,4 @@
-import { escapeHtml, getData, makeElement, mapper, mapModel, showTravelConfirmation, showTravelConfirmationNoDetails } from '@utils';
+import { escapeHtml, getData, makeElement, mapper, mapModel, replaceTextInElement, showTravelConfirmation, showTravelConfirmationNoDetails } from '@utils';
 
 /**
  * Make the loading markup for the hunters.
@@ -260,7 +260,10 @@ const updateJoinedHuntersList = async (mapData) => {
 
     const hunter = mapData.hunters.find((h) => h.name.trim() === name);
     if (hunter) {
-      nameEl.innerHTML = `<a href="https://www.mousehuntgame.com/profile.php?snuid=${hunter.sn_user_id}">${escapeHtml(hunter.name)}</a>`;
+      const link = document.createElement('a');
+      link.href = `https://www.mousehuntgame.com/profile.php?snuid=${encodeURIComponent(hunter.sn_user_id)}`;
+      link.textContent = hunter.name;
+      nameEl.replaceChildren(link);
     }
   }
 };
@@ -324,7 +327,7 @@ const modifyButtons = () => {
 const fixPluralInvites = () => {
   const invitesEl = document.querySelector('.treasureMapView-numInvitesSent');
   if (invitesEl && invitesEl.textContent === '1 invites sent.') {
-    invitesEl.innerHTML = invitesEl.innerHTML.replace('invites', 'invite');
+    replaceTextInElement(invitesEl, 'invites', 'invite');
   }
 };
 
