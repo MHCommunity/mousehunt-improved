@@ -1,4 +1,4 @@
-import { doEvent, getArForMouse, getCurrentLocation, getData, makeElement, makeMhButton, onNavigation, travelTo } from '@utils';
+import { doEvent, escapeHtml, getArForMouse, getCurrentLocation, getData, makeElement, makeMhButton, onNavigation, travelTo } from '@utils';
 
 /**
  * Find a mouse by the name an objective uses for it.
@@ -110,10 +110,24 @@ const linkMiceInObjectives = async () => {
     }
 
     const linkText = `${match[1]} Mice`;
-    task.innerHTML = task.innerHTML.replace(
-      linkText,
-      `<a href="https://www.mousehuntgame.com/adversaries.php?mouse_type=${mouse.type}" class="mh-m400-mouse-link" onclick="hg.views.MouseView.show('${mouse.type}'); return false;">${linkText}</a>`
-    );
+    const walker = document.createTreeWalker(task, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) {
+      const textNode = walker.currentNode;
+      const index = textNode.nodeValue.indexOf(linkText);
+      if (index === -1) {
+        continue;
+      }
+
+      const rest = textNode.splitText(index);
+      rest.splitText(linkText.length);
+
+      const link = makeElement('a', 'mh-m400-mouse-link');
+      link.href = `https://www.mousehuntgame.com/adversaries.php?mouse_type=${encodeURIComponent(mouse.type)}`;
+      link.textContent = linkText;
+      link.setAttribute('onclick', `hg.views.MouseView.show('${escapeHtml(mouse.type)}'); return false;`);
+      rest.replaceWith(link);
+      break;
+    }
 
     task.setAttribute('data-mh-m400-mouse-linked', 'true');
     added = true;

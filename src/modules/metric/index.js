@@ -55,9 +55,13 @@ const replaceInJournal = () => {
   }
 
   entries.forEach((entry) => {
-    const converted = imperialToMetric(entry.innerHTML);
-    if (converted) {
-      entry.innerHTML = converted;
+    const walker = document.createTreeWalker(entry, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) {
+      const node = walker.currentNode;
+      const converted = imperialToMetric(node.nodeValue);
+      if (converted !== node.nodeValue) {
+        node.nodeValue = converted;
+      }
     }
   });
 };

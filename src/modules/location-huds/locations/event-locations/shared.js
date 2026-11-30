@@ -19,14 +19,27 @@ const updateDateTooltip = (selector) => {
 };
 
 /**
- * Space out the numbers in a string.
+ * Space out the numbers in an element's text.
  *
- * @param {string} text The text to space out.
- *
- * @return {string} The spaced out text.
+ * @param {HTMLElement} element The element to update.
  */
-const spaceNumbers = (text) => {
-  return text.replaceAll(/(\d+)/g, ' $1 ').trim();
+const spaceNumbers = (element) => {
+  const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+  const textNodes = [];
+  while (walker.nextNode()) {
+    textNodes.push(walker.currentNode);
+  }
+
+  if (!textNodes.length) {
+    return;
+  }
+
+  for (const node of textNodes) {
+    node.nodeValue = node.nodeValue.replaceAll(/(\d+)/g, ' $1 ');
+  }
+
+  textNodes[0].nodeValue = textNodes[0].nodeValue.trimStart();
+  textNodes.at(-1).nodeValue = textNodes.at(-1).nodeValue.trimEnd();
 };
 
 /**
@@ -42,7 +55,7 @@ const updateDateDates = (remainingSelector, textSelector = false) => {
       return;
     }
 
-    badge.innerHTML = spaceNumbers(badge.innerHTML);
+    spaceNumbers(badge);
     badge.setAttribute('data-changed', 'true');
   }
 
@@ -56,7 +69,7 @@ const updateDateDates = (remainingSelector, textSelector = false) => {
       return;
     }
 
-    tooltip.innerHTML = spaceNumbers(tooltip.innerHTML);
+    spaceNumbers(tooltip);
     tooltip.setAttribute('data-changed', 'true');
   }
 };

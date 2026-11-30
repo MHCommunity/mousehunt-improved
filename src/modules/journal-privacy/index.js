@@ -47,8 +47,17 @@ const applyClassToNames = () => {
       entry.setAttribute('data-original', match[1]);
       entry.setAttribute('replaced', 'true');
 
-      // Replace the match with the span.
-      entry.innerHTML = entry.innerHTML.replace(match[1], span.outerHTML);
+      const walker = document.createTreeWalker(entry, NodeFilter.SHOW_TEXT);
+      while (walker.nextNode()) {
+        const node = walker.currentNode;
+        const index = node.nodeValue.indexOf(match[1]);
+        if (index !== -1) {
+          const rest = node.splitText(index);
+          rest.splitText(match[1].length);
+          rest.replaceWith(span);
+          break;
+        }
+      }
     }
   });
 };
