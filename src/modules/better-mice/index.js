@@ -355,11 +355,15 @@ const updateMouseView = async () => {
       group.classList.add('mouseview-title-group');
       titleText.append(group);
 
-      const subGroups = group.innerHTML.replace('Group: ', '').split('(');
-      group.innerHTML =
-        subGroups.length > 1
-          ? `<span class="mouseview-group">${subGroups[0]}</span><span class="mouseview-subgroup">(${subGroups[1]}</span>`
-          : `<span class="mouseview-group">${subGroups[0]}</span>`;
+      const subGroups = group.textContent.replace('Group: ', '').split('(');
+      const groupName = makeElement('span', 'mouseview-group');
+      groupName.textContent = subGroups[0];
+      group.replaceChildren(groupName);
+      if (subGroups.length > 1) {
+        const subGroupName = makeElement('span', 'mouseview-subgroup');
+        subGroupName.textContent = `(${subGroups[1]}`;
+        group.append(subGroupName);
+      }
     }
   }
 

@@ -1,4 +1,4 @@
-import { addIconToMenu, addStyles, createPopup, getCurrentDialog, getCurrentPage, getSetting, hasMiniCRE, isAppleOS, onNavigation, saveSetting } from '@utils';
+import { addIconToMenu, addStyles, createPopup, getCurrentDialog, getCurrentPage, getSetting, hasMiniCRE, isAppleOS, makeElement, onNavigation, saveSetting } from '@utils';
 
 import actions from './actions';
 
@@ -127,15 +127,13 @@ const saveShortcut = (shortcutId, shortcutKey) => {
 };
 
 /**
- * Get the key combination to show in the popup.
+ * Get the keys to show for a key combination, modifiers first.
  *
  * @param {Object} keyEvent The key event.
  *
- * @return {string} The key combination.
+ * @return {Array} The key labels.
  */
-const getKeyForDisplay = (keyEvent) => {
-  let keyString = '';
-
+const getKeysToShow = (keyEvent) => {
   const keysToShow = [];
   // Show the modifier keys first.
   if (keyEvent.metaKey) {
@@ -185,9 +183,18 @@ const getKeyForDisplay = (keyEvent) => {
       break;
   }
 
-  keyString = keysToShow.join('<span class="connector"> + </span>');
+  return keysToShow;
+};
 
-  return keyString;
+/**
+ * Get the markup for a key combination.
+ *
+ * @param {Object} keyEvent The key event.
+ *
+ * @return {string} The key string.
+ */
+const getKeyForDisplay = (keyEvent) => {
+  return getKeysToShow(keyEvent).join('<span class="connector"> + </span>');
 };
 
 /**
@@ -338,7 +345,14 @@ const showHelpPopup = () => {
       }
 
       saveShortcut(id, key);
-      kbd.innerHTML = getKeyForDisplay(key);
+      kbd.replaceChildren();
+      getKeysToShow(key).forEach((part, index) => {
+        if (index) {
+          kbd.append(makeElement('span', 'connector', ' + '));
+        }
+
+        kbd.append(part);
+      });
     };
 
     /**

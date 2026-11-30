@@ -22,16 +22,12 @@ const updateClosingTime = () => {
   // Mid Tide happens twice a rotation, so skip the one that's the tide we're already in.
   const [next, following] = rotation.upcoming.filter((stage) => !stage.isSameLevel);
 
-  let timeLeftText = `${formatRotationTime(next.minutes)} until ${next.name}`;
+  const timeLeft = document.querySelector('.balacksCoveHUD-tideContainer-timeLeft') || makeElement('div', 'balacksCoveHUD-tideContainer-timeLeft', '', hudBar);
+  timeLeft.replaceChildren(`${formatRotationTime(next.minutes)} until ${next.name}`);
   if (following) {
-    timeLeftText += `, <span class="offset">${formatRotationTime(following.minutes)} until ${following.name}</span>`;
-  }
-
-  const existing = document.querySelector('.balacksCoveHUD-tideContainer-timeLeft');
-  if (existing) {
-    existing.innerHTML = timeLeftText;
-  } else {
-    makeElement('div', 'balacksCoveHUD-tideContainer-timeLeft', timeLeftText, hudBar);
+    const offset = makeElement('span', 'offset');
+    offset.textContent = `${formatRotationTime(following.minutes)} until ${following.name}`;
+    timeLeft.append(', ', offset);
   }
 };
 

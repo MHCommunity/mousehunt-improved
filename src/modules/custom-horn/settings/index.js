@@ -1,15 +1,16 @@
 import { makeElement } from '@utils';
 
 /**
- * Make the markup for a horn preview.
+ * Make a horn preview.
  *
  * @param {Object} horn    The horn.
  * @param {string} horn.id The horn's setting value.
  *
- * @return {string} The markup.
+ * @return {HTMLElement} The preview element.
  */
 const hornPreview = (horn) => {
-  return `<div class="mh-improved-custom-horn-preview ${horn.id}">
+  const wrapper = makeElement('div', `mh-improved-custom-horn-preview ${horn.id}`);
+  wrapper.innerHTML = `
   <a class="huntersHornView__horn huntersHornView__horn--default huntersHornView__horn--reveal huntersHornView__horn--ready">
     <div class="huntersHornView__hornImage">
       <div class="huntersHornView__hornForeground"></div>
@@ -24,7 +25,9 @@ const hornPreview = (horn) => {
       </div>
     </div>
   </a>
-</div>`;
+`;
+
+  return wrapper;
 };
 
 /**
@@ -36,7 +39,7 @@ const hornPreview = (horn) => {
  */
 const pickerPreview = (option) => {
   const preview = makeElement('span', 'mh-improved-custom-horn-picker-preview');
-  preview.innerHTML = hornPreview({ id: option.value });
+  preview.append(hornPreview({ id: option.value }));
 
   return preview;
 };

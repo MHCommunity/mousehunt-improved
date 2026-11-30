@@ -24,7 +24,7 @@ const addMaintenanceClasses = () => {
 
   banner.childNodes.forEach((node) => {
     if (node.nodeType === Node.ELEMENT_NODE) {
-      node.innerHTML = `${node.innerHTML}.`;
+      node.append('.');
     } else if (node.nodeType === Node.TEXT_NODE) {
       node.textContent = `${node.textContent}.`;
     }

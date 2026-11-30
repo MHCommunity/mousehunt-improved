@@ -722,7 +722,7 @@ const renderGiftTab = async () => {
     tab = makeElement('a', 'tab');
     tab.href = '#';
     tab.setAttribute('data-tab', TAB_TYPE);
-    tab.innerHTML = `${TAB_NAME}<div class="counter">0</div><div class="arrowShadow"></div><div class="arrow"></div>`;
+    tab.append(TAB_NAME, makeElement('div', 'counter', '0'), makeElement('div', 'arrowShadow'), makeElement('div', 'arrow'));
     tabsBar.append(tab);
 
     tab.addEventListener('click', (event) => {

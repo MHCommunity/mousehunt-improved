@@ -17,7 +17,9 @@ const fixPassingParcel = () => {
     return;
   }
 
-  const newMarkup = `<div class="inventoryPage-item full convertible " onclick="app.pages.InventoryPage.useItem(this); return false;" data-item-id="1281" data-item-type="passing_parcel_message_item" data-item-classification="convertible" data-name="Passing Parcel" data-display-order="0">
+  const quantityText = quantity.textContent;
+
+  passingParcel.outerHTML = `<div class="inventoryPage-item full convertible " onclick="app.pages.InventoryPage.useItem(this); return false;" data-item-id="1281" data-item-type="passing_parcel_message_item" data-item-classification="convertible" data-name="Passing Parcel" data-display-order="0">
     <div class="inventoryPage-item-margin clear-block">
         <div class="inventoryPage-item-name">
       <a href="#" class="" onclick="hg.views.ItemView.show('passing_parcel_message_item'); return false;">
@@ -30,9 +32,7 @@ const fixPassingParcel = () => {
         <a href="#" class="" onclick="hg.views.ItemView.show('passing_parcel_message_item'); return false;">
           <img src="https://www.mousehuntgame.com/images/items/message_items/5591e5c34f081715aaca4e95e97a3379.jpg" alt="Passing Parcel" title="Passing Parcel" />
         </a>
-        <div class="quantity">
-          ${quantity.textContent}
-        </div>
+        <div class="quantity"></div>
         </div>
       </div>
       <div class="inventoryPage-item-contentContainer">
@@ -47,7 +47,10 @@ const fixPassingParcel = () => {
     </div>
   </div>`;
 
-  passingParcel.outerHTML = newMarkup;
+  const newQuantity = document.querySelector('.inventoryPage-item[data-item-type="passing_parcel_message_item"] .quantity');
+  if (newQuantity) {
+    newQuantity.textContent = quantityText;
+  }
 
   passingParcelAction = document.querySelector('#passing-parcel-action');
   handleParcelClick = () => {

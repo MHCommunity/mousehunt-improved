@@ -1,18 +1,20 @@
 import { getUserTitle, makeElement } from '@utils';
 
 /**
- * Make the markup for a shield preview.
+ * Make a shield preview.
  *
  * @param {Object} shield    The shield.
  * @param {string} shield.id The shield's setting value.
  *
- * @return {string} The markup.
+ * @return {HTMLElement} The preview element.
  */
 const shieldPreview = (shield) => {
   const shieldClass = shield.id.replaceAll('color-', ' default color-').replaceAll('-alt', ' alt').replaceAll('.', ' ');
 
-  return `<div class="mh-improved-custom-shield-item-preview ${shield.id}"><a class="mousehuntHud-shield golden ${shieldClass}"></a>
-</div>`;
+  const wrapper = makeElement('div', `mh-improved-custom-shield-item-preview ${shield.id}`);
+  wrapper.append(makeElement('a', `mousehuntHud-shield golden ${shieldClass}`), '\n');
+
+  return wrapper;
 };
 
 /**
@@ -34,7 +36,7 @@ const pickerPreview = (option) => {
   }
 
   const preview = makeElement('span', 'mh-improved-custom-shield-picker-preview');
-  preview.innerHTML = shieldPreview({ id });
+  preview.append(shieldPreview({ id }));
 
   return preview;
 };

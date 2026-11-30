@@ -342,9 +342,11 @@ const hud = async () => {
       feet = formatNumber(feet);
 
       if (!quest.isDeep) {
-        remainingStageDistance.innerHTML = `<strong>${feet}</strong> feet until ${destination}`;
+        const feetElement = makeElement('strong');
+        feetElement.textContent = feet;
+        remainingStageDistance.append(feetElement, ` feet until ${destination}`);
         if (quest.stageHunts > 0) {
-          remainingStageDistance.innerHTML += ` (~${quest.stageHunts} hunts)`;
+          remainingStageDistance.append(` (~${quest.stageHunts} hunts)`);
         }
       }
     }
@@ -368,9 +370,11 @@ const hud = async () => {
       remainingDistance.innerHTML = '';
     } else {
       const feet = formatNumber(quest.total);
-      remainingDistance.innerHTML = `<strong>${feet}</strong> feet until Icewing's Lair`;
+      const feetElement = makeElement('strong');
+      feetElement.textContent = feet;
+      remainingDistance.append(feetElement, " feet until Icewing's Lair");
       if (quest.totalHunts > 0) {
-        remainingDistance.innerHTML += `(~${quest.totalHunts} hunts)`;
+        remainingDistance.append(`(~${quest.totalHunts} hunts)`);
       }
     }
 

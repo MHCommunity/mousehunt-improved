@@ -285,7 +285,7 @@ const addProfilePicToCurrentFloor = async () => {
 
   const styleElement = document.createElement('style');
   styleElement.id = 'mh-mapper-current-floor-profile-pic';
-  styleElement.innerHTML = `.mouse-category-wrapper.mouse-category-current-floor .mouse-category-header::after {
+  styleElement.textContent = `.mouse-category-wrapper.mouse-category-current-floor .mouse-category-header::after {
     background-image: url(${profPic});
   }`;
   document.body.append(styleElement);
