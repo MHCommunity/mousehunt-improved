@@ -4,8 +4,6 @@ import {
   dataSet,
   debuglog,
   doRequest,
-  getData,
-  getFlag,
   getSetting,
   groupItemOptions,
   isModuleEnabled,
@@ -23,42 +21,11 @@ const MODULE_ID = 'better-gifts';
 const ENDPOINT = 'managers/ajax/events/winter_hunt_profile_tree.php';
 const LAST_GIFT_SETTING = 'better-gifts.winter-tree-last-gift';
 const INACTIVE_AFTER_DAYS = 30;
-const SCAN_DELAY = 750;
 
 let eventData = null;
 let possibleGifts = [];
 let friendsCache = null;
-let scanning = false;
 let popup = null;
-
-// With ?flag=winter-tree-preview, the tracker runs on made-up data and never contacts the tree endpoint.
-const isPreview = () => getFlag('winter-tree-preview');
-
-let previewGifts = [];
-let previewLastGift = {};
-
-/**
- * Make a made-up inventory of givable items for the preview.
- *
- * @return {Promise<Array>} The preview presents.
- */
-const getPreviewGifts = async () => {
-  if (previewGifts.length) {
-    return previewGifts;
-  }
-
-  const items = await getData('items');
-  const perClass = {};
-  previewGifts = (Array.isArray(items) ? items : [])
-    .filter((item) => item.is_givable && ['bait', 'trinket', 'crafting_item', 'potion', 'convertible', 'stat'].includes(item.classification))
-    .filter((item) => {
-      perClass[item.classification] = (perClass[item.classification] || 0) + 1;
-      return perClass[item.classification] <= 8;
-    })
-    .map((item, index) => ({ type: item.type, name: item.name, thumb: item.images?.thumbnail || item.thumbnail || '', quantity: ((index * 37) % 500) + 3 }));
-
-  return previewGifts;
-};
 
 /**
  * Decode the HTML entities the game leaves in hunter names, like "&#039;".
@@ -70,7 +37,8 @@ const getPreviewGifts = async () => {
 const decodeName = (name = '') => new DOMParser().parseFromString(String(name), 'text/html').documentElement.textContent || '';
 
 /**
- * Get the storage key for this year's event, so last year's sends don't count.
+ * Get the storage key for this hunter and this year's event, so last year's sends don't count
+ * and hunters sharing a browser don't see each other's presents.
  *
  * The event runs from December into January, so January belongs to the previous year's event.
  *
@@ -79,7 +47,7 @@ const decodeName = (name = '') => new DOMParser().parseFromString(String(name), 
 const getEventKey = () => {
   const now = new Date();
   const year = 0 === now.getMonth() ? now.getFullYear() - 1 : now.getFullYear();
-  return `better-gifts-winter-tree-${year}`;
+  return `better-gifts-winter-tree-${year}-${user.user_id}`;
 };
 
 /**
@@ -88,16 +56,13 @@ const getEventKey = () => {
  * @return {Promise<Object>} The event data.
  */
 const getEventData = async () => {
-  if (!eventData && isPreview()) {
-    eventData = { sent: {}, received: {}, checked: {}, wrapCost: 1000, ceremonyDate: 'Thursday, December 24', canOpen: false, isPreview: true };
-  }
-
   if (!eventData) {
     const stored = await dataGet(getEventKey(), {});
     eventData = {
       sent: stored.sent || {},
       received: stored.received || {},
       checked: stored.checked || {},
+      receivedChecked: stored.receivedChecked || null,
       wrapCost: stored.wrapCost || null,
       ceremonyDate: stored.ceremonyDate || null,
       canOpen: stored.canOpen || false,
@@ -108,10 +73,38 @@ const getEventData = async () => {
 };
 
 /**
- * Save the event data.
+ * Pull in what another tab saved since this one loaded.
+ *
+ * Each hunter's sent list goes with whichever tab checked or sent to them last, and everyone
+ * who left a present is kept.
+ */
+const mergeStoredEventData = async () => {
+  if (!eventData) {
+    return;
+  }
+
+  const stored = await dataGet(getEventKey(), {});
+  Object.entries(stored.checked || {}).forEach(([snuid, checkedAt]) => {
+    if (checkedAt > (eventData.checked[snuid] || 0)) {
+      eventData.checked[snuid] = checkedAt;
+      if (stored.sent?.[snuid]) {
+        eventData.sent[snuid] = stored.sent[snuid];
+      } else {
+        delete eventData.sent[snuid];
+      }
+    }
+  });
+
+  eventData.received = { ...stored.received, ...eventData.received };
+  eventData.receivedChecked = Math.max(eventData.receivedChecked || 0, stored.receivedChecked || 0) || null;
+};
+
+/**
+ * Save the event data, keeping what other tabs saved.
  */
 const saveEventData = async () => {
-  if (eventData && !eventData.isPreview) {
+  if (eventData) {
+    await mergeStoredEventData();
     await dataSet(getEventKey(), eventData);
   }
 };
@@ -121,53 +114,7 @@ const saveEventData = async () => {
  *
  * @return {HTMLElement|null} The tree block.
  */
-const getTreeBlock = () => {
-  const block = document.querySelector('.winterHuntProfileInteractionView');
-  if (block || !isPreview()) {
-    return block;
-  }
-
-  // The preview stands in for the tree when the profile doesn't have one.
-  const wrapper = document.querySelector('.hunterInfoView-wrapper');
-  if (!wrapper) {
-    return null;
-  }
-
-  let stand = wrapper.querySelector('.mh-winter-tree-preview-tree');
-  if (!stand) {
-    stand = el('div', 'mh-winter-tree-preview-tree', 'Winter tree preview');
-    wrapper.prepend(stand);
-  }
-
-  const owner = hg?.utils?.PageUtil?.getQueryParams?.()?.snuid || user.sn_user_id;
-  stand.dataset.owner = String(owner);
-  stand.dataset.ownerName = document.querySelector('.hunterInfoView-hunterId-name, .hunterInfoView-idCardBlock-name')?.textContent?.trim() || '';
-  return stand;
-};
-
-/**
- * Fill the preview with a plausible mix of sent and received presents.
- *
- * @param {Object} data    The preview event data.
- * @param {Array}  hunters The friends and teammates.
- */
-const seedPreview = async (data, hunters) => {
-  if (data.seeded) {
-    return;
-  }
-
-  data.seeded = true;
-  const gifts = await getPreviewGifts();
-  hunters.forEach((hunter, index) => {
-    if (0 === index % 7) {
-      data.sent[hunter.snuid] = { name: hunter.name, at: Date.now(), items: gifts.length ? [{ ...gifts[index % gifts.length], quantity: 5 }] : [] };
-    }
-
-    if (0 === index % 5) {
-      data.received[hunter.snuid] = { name: hunter.name, thumb: hunter.thumb };
-    }
-  });
-};
+const getTreeBlock = () => document.querySelector('.winterHuntProfileInteractionView');
 
 /**
  * Remember the event details the profile tree block carries.
@@ -176,10 +123,6 @@ const seedPreview = async (data, hunters) => {
  */
 const storeTreeDetails = async (block) => {
   const data = await getEventData();
-  if (data.isPreview) {
-    return;
-  }
-
   const { wrappingGoldCost, giftOpeningCeremonyDate, canOpen } = block.dataset;
 
   if (wrappingGoldCost) {
@@ -256,6 +199,7 @@ const recordReceived = async (gifts) => {
   }
 
   const data = await getEventData();
+  data.receivedChecked = Date.now();
   const senders = gifts.flatMap((gift) => (Array.isArray(gift.senders) ? gift.senders : [gift]));
 
   senders.forEach((sender) => {
@@ -315,19 +259,6 @@ const onTreeRequest = async (response, request) => {
  * @return {Promise<Object|false>} The response.
  */
 const treeRequest = async (params) => {
-  if (isPreview()) {
-    await new Promise((resolve) => setTimeout(resolve, 300));
-    if ('get_possible_gifts' === params.action) {
-      const sent = eventData?.sent[params.recipient]?.items || [];
-      return {
-        success: 1,
-        possible_gifts: { standard: await getPreviewGifts(), sent_gifts: sent.map((item) => ({ ...item, num_sent: item.quantity })) },
-      };
-    }
-
-    return { success: 1 };
-  }
-
   const response = await doRequest(ENDPOINT, params, true);
   if (!response || 'object' !== typeof response) {
     return false;
@@ -339,7 +270,7 @@ const treeRequest = async (params) => {
 /**
  * Get friends and teammates, with the fields the dashboard needs.
  *
- * @return {Promise<Array>} The hunters.
+ * @return {Promise<Array|null>} The hunters, or null if the game couldn't load them.
  */
 const getFriendsAndTeam = async () => {
   if (friendsCache) {
@@ -347,14 +278,19 @@ const getFriendsAndTeam = async () => {
   }
 
   if (!hg?.utils?.User?.getFriendsAndTeamMembers) {
-    return [];
+    return null;
   }
 
   const hunters = await new Promise((resolve) => {
-    hg.utils.User.getFriendsAndTeamMembers(['snuid', 'name', 'profile_pic', 'last_active_date'], resolve, () => resolve([]));
+    hg.utils.User.getFriendsAndTeamMembers(['snuid', 'name', 'profile_pic', 'last_active_date'], resolve, () => resolve(null));
   });
 
-  friendsCache = (Array.isArray(hunters) ? hunters : [])
+  // Only a successful lookup is kept, so a failed one is tried again next time.
+  if (!Array.isArray(hunters)) {
+    return null;
+  }
+
+  friendsCache = hunters
     .filter(Boolean)
     .map((hunter) => ({
       snuid: String(hunter.sn_user_id || hunter.snuid || ''),
@@ -413,6 +349,19 @@ const el = (tag, className = '', text = '', appendTo = null) => {
 };
 
 /**
+ * Make a game-style button that's a real button, so it can be reached with Tab.
+ *
+ * @param {Object} options The makeMhButton options.
+ *
+ * @return {HTMLElement} The button.
+ */
+const makeButton = (options) => {
+  const button = makeMhButton({ ...options, element: 'button' });
+  button.type = 'button';
+  return button;
+};
+
+/**
  * Add our status and dashboard button to a profile's tree block.
  */
 const decorateProfile = async () => {
@@ -442,7 +391,7 @@ const decorateProfile = async () => {
     if (sent) {
       el('div', 'mh-winter-tree-status-sent', `You left ${describeSent(sent.items)}`, lines);
     } else if (data.checked[owner]) {
-      el('div', 'mh-winter-tree-status-unsent', 'You haven’t left a present yet', lines);
+      el('div', 'mh-winter-tree-status-unsent', "You haven't left a present yet", lines);
     }
 
     if (received) {
@@ -450,7 +399,7 @@ const decorateProfile = async () => {
     }
   }
 
-  makeMhButton({
+  makeButton({
     text: 'Who to gift',
     className: 'mh-winter-tree-open',
     size: 'small',
@@ -467,13 +416,14 @@ const decorateProfile = async () => {
 /**
  * Build one hunter row.
  *
- * @param {Object}   hunter   The hunter.
- * @param {Object}   data     The event data.
- * @param {Function} onSend   Called to send this hunter a present.
+ * @param {Object}   hunter    The hunter.
+ * @param {Object}   data      The event data.
+ * @param {Function} [onSend]  Called to send this hunter a present.
+ * @param {Function} [onCheck] Called to ask the game what we've sent this hunter.
  *
  * @return {HTMLElement} The row.
  */
-const makeRow = (hunter, data, onSend) => {
+const makeRow = (hunter, data, onSend, onCheck) => {
   const row = el('div', 'mh-winter-tree-row');
   row.dataset.snuid = hunter.snuid;
 
@@ -511,8 +461,16 @@ const makeRow = (hunter, data, onSend) => {
     el('div', 'mh-winter-tree-row-meta', meta.join(' · '), details);
   }
 
+  if (onCheck) {
+    const checkButton = makeButton({ text: 'Check', size: 'small', className: 'lightBlue mh-winter-tree-check', appendTo: row });
+    checkButton.addEventListener('click', (event) => {
+      event.preventDefault();
+      onCheck(hunter, row, checkButton);
+    });
+  }
+
   if (onSend) {
-    const button = makeMhButton({ text: 'Send', size: 'small', className: 'mh-winter-tree-send', appendTo: row });
+    const button = makeButton({ text: 'Send', size: 'small', className: 'mh-winter-tree-send', appendTo: row });
     button.addEventListener('click', (event) => {
       event.preventDefault();
       onSend(hunter, row, button);
@@ -527,7 +485,7 @@ const makeRow = (hunter, data, onSend) => {
  *
  * @param {Object} hunter The hunter.
  *
- * @return {Promise<boolean>} Whether we've already sent them a present.
+ * @return {Promise<boolean>} Whether the game answered.
  */
 const loadPossibleGifts = async (hunter) => {
   const response = await treeRequest({ action: 'get_possible_gifts', recipient: hunter.snuid });
@@ -540,8 +498,39 @@ const loadPossibleGifts = async (hunter) => {
   }
 
   await recordSentList(hunter.snuid, response.possible_gifts.sent_gifts, hunter.name);
-  return Boolean(response.possible_gifts.sent_gifts?.length);
+  return true;
 };
+
+/**
+ * Get how many of an item we've sent a hunter, as far as we know.
+ *
+ * @param {Object} data  The event data.
+ * @param {string} snuid The hunter's snuid.
+ * @param {Object} gift  The item, with its type and name.
+ *
+ * @return {number} The quantity sent.
+ */
+const getSentQuantity = (data, snuid, gift) => data.sent[snuid]?.items?.find((item) => (item.type ? item.type === gift.type : item.name === gift.name))?.quantity || 0;
+
+/**
+ * Add a Cancel button to a send panel.
+ *
+ * @param {HTMLElement} appendTo The element to add it to.
+ * @param {Function}    onCancel Called to close the panel.
+ *
+ * @return {HTMLElement} The button.
+ */
+const makeCancelButton = (appendTo, onCancel) =>
+  makeButton({
+    text: 'Cancel',
+    size: 'small',
+    className: 'lightBlue mh-winter-tree-send-cancel',
+    appendTo,
+    callback: (event) => {
+      event.preventDefault();
+      onCancel();
+    },
+  });
 
 /**
  * Build the send panel that opens under a hunter's row.
@@ -556,11 +545,13 @@ const loadPossibleGifts = async (hunter) => {
  */
 const makeSendPanel = async ({ hunter, data, onSent, onCancel }) => {
   const panel = el('div', 'mh-winter-tree-send-panel');
-  const lastGift = data.isPreview ? previewLastGift : getSetting(LAST_GIFT_SETTING, {});
+  const lastGift = getSetting(LAST_GIFT_SETTING, {});
 
   const giftable = possibleGifts.filter((gift) => Number(gift.quantity) > 0);
   if (!giftable.length) {
-    el('div', 'mh-winter-tree-send-empty', 'You don’t have anything to wrap.', panel);
+    panel.classList.add('is-message');
+    el('div', 'mh-winter-tree-send-empty', "You don't have anything to wrap.", panel);
+    makeCancelButton(el('div', 'mh-winter-tree-send-actions', '', panel), onCancel);
     return panel;
   }
 
@@ -608,17 +599,8 @@ const makeSendPanel = async ({ hunter, data, onSent, onCancel }) => {
 
   const actions = el('div', 'mh-winter-tree-send-actions', '', panel);
   const cost = data.wrapCost ? ` (${data.wrapCost.toLocaleString()} gold)` : '';
-  const sendButton = makeMhButton({ text: `Wrap and send${cost}`, size: 'small', className: 'mh-winter-tree-send-confirm', appendTo: actions });
-  makeMhButton({
-    text: 'Cancel',
-    size: 'small',
-    className: 'lightBlue mh-winter-tree-send-cancel',
-    appendTo: actions,
-    callback: (event) => {
-      event.preventDefault();
-      onCancel();
-    },
-  });
+  const sendButton = makeButton({ text: `Wrap and send${cost}`, size: 'small', className: 'mh-winter-tree-send-confirm', appendTo: actions });
+  makeCancelButton(actions, onCancel);
 
   const error = el('div', 'mh-winter-tree-send-error', '', panel);
 
@@ -628,9 +610,14 @@ const makeSendPanel = async ({ hunter, data, onSent, onCancel }) => {
       return;
     }
 
+    if (!isModuleEnabled(MODULE_ID)) {
+      return;
+    }
+
     const gift = getGift();
-    const quantity = Number.parseInt(quantityInput.value, 10);
-    if (!gift || !quantity || quantity < 1 || quantity > Number(gift.quantity)) {
+    const typed = quantityInput.value.trim();
+    const quantity = /^\d+$/.test(typed) ? Number(typed) : 0;
+    if (!gift || quantity < 1 || quantity > Number(gift.quantity)) {
       quantityInput.classList.add('error');
       error.textContent = `Pick between 1 and ${Number(gift?.quantity || 0).toLocaleString()}.`;
       return;
@@ -639,23 +626,34 @@ const makeSendPanel = async ({ hunter, data, onSent, onCancel }) => {
     quantityInput.classList.remove('error');
     error.textContent = '';
     sendButton.classList.add('disabled');
-    if (data.isPreview) {
-      previewLastGift = { type: gift.type, quantity };
-    } else {
-      saveSetting(LAST_GIFT_SETTING, { type: gift.type, quantity });
+    saveSetting(LAST_GIFT_SETTING, { type: gift.type, quantity });
+
+    const sentBefore = getSentQuantity(data, hunter.snuid, gift);
+    const response = await treeRequest({ action: 'send_standard_gift', gift_type: gift.type, recipient: hunter.snuid, send_quantity: quantity });
+
+    // With no answer, the present may still have gone, so check their sent list before
+    // letting the hunter pay for it again.
+    if (!response) {
+      error.textContent = 'Checking whether that present was sent…';
+      if (!(await loadPossibleGifts(hunter))) {
+        error.textContent = "Couldn't tell whether that present was sent. Press Cancel, then Send to check again.";
+        return;
+      }
+
+      if (getSentQuantity(data, hunter.snuid, gift) > sentBefore) {
+        onSent();
+        return;
+      }
     }
 
-    const response = await treeRequest({ action: 'send_standard_gift', gift_type: gift.type, recipient: hunter.snuid, send_quantity: quantity });
     if (!response?.success) {
       sendButton.classList.remove('disabled');
-      error.textContent = 'Couldn’t send that present. Try again, or send it from their profile.';
+      error.textContent = "Couldn't send that present. Try again, or send it from their profile.";
       return;
     }
 
     // Same as the game's own send, so the HUD picks up the gold and inventory changes.
-    if (!data.isPreview) {
-      window.eventRegistry?.doEvent?.('ajax_response', response);
-    }
+    window.eventRegistry?.doEvent?.('ajax_response', response);
 
     gift.quantity = Number(gift.quantity) - quantity;
     await recordSend(hunter.snuid, gift.type, quantity, hunter.name);
@@ -670,11 +668,9 @@ const makeSendPanel = async ({ hunter, data, onSent, onCancel }) => {
  */
 const showDashboard = async () => {
   const data = await getEventData();
-  const hunters = await getFriendsAndTeam();
-  if (data.isPreview) {
-    await seedPreview(data, hunters);
-  }
-
+  await mergeStoredEventData();
+  const friends = await getFriendsAndTeam();
+  const hunters = friends || [];
   // People who gifted us but aren't friends or teammates still belong on the send back list.
   const known = new Set(hunters.map((hunter) => hunter.snuid));
   const everyone = [
@@ -697,7 +693,6 @@ const showDashboard = async () => {
   const header = el('div', 'mh-winter-tree-header', '', root);
   const tabs = el('div', 'mh-winter-tree-tabs', '', root);
   const list = el('div', 'mh-winter-tree-list', '', root);
-  const footer = el('div', 'mh-winter-tree-footer', '', root);
 
   /**
    * Open the send panel under a hunter's row, closing any other.
@@ -720,61 +715,92 @@ const showDashboard = async () => {
     button.classList.add('disabled');
 
     // Asking about this hunter refreshes what we can send and catches presents sent from elsewhere.
-    await loadPossibleGifts(hunter);
+    const loaded = await loadPossibleGifts(hunter);
     button.classList.remove('disabled');
     if (openSnuid !== hunter.snuid) {
       return;
     }
 
-    const panel = await makeSendPanel({
-      hunter,
-      data,
-      onSent: () => {
-        openSnuid = null;
-        render();
-      },
-      onCancel: () => {
-        openSnuid = null;
-        panel.remove();
-        row.classList.remove('is-open');
-      },
-    });
+    let panel;
+    const onCancel = () => {
+      openSnuid = null;
+      panel.remove();
+      row.classList.remove('is-open');
+    };
+
+    if (loaded) {
+      panel = await makeSendPanel({
+        hunter,
+        data,
+        onSent: () => {
+          openSnuid = null;
+          render();
+        },
+        onCancel,
+      });
+    } else {
+      // Without an answer, what's in the picker could be out of date, so don't offer it.
+      panel = el('div', 'mh-winter-tree-send-panel is-message');
+      el('div', 'mh-winter-tree-send-error', "Couldn't load your presents.", panel);
+      const actions = el('div', 'mh-winter-tree-send-actions', '', panel);
+      makeButton({
+        text: 'Try again',
+        size: 'small',
+        className: 'mh-winter-tree-send-retry',
+        appendTo: actions,
+        callback: (event) => {
+          event.preventDefault();
+          openSnuid = null;
+          openSend(hunter, row, button);
+        },
+      });
+      makeCancelButton(actions, onCancel);
+    }
 
     if (openSnuid === hunter.snuid) {
       row.append(panel);
-      panel.querySelector('.mhui-item-picker-trigger')?.focus();
+      panel.querySelector('.mhui-item-picker-trigger, .mh-winter-tree-send-retry, .mh-winter-tree-send-cancel')?.focus();
     }
   };
 
   /**
-   * Re-check each friend's sent list with the game.
+   * Ask the game what we've sent one hunter, which catches presents sent from elsewhere.
    *
+   * @param {Object}      hunter The hunter.
+   * @param {HTMLElement} row    Their row.
    * @param {HTMLElement} button The check button.
    */
-  const scan = async (button) => {
-    if (scanning) {
-      scanning = false;
+  const checkHunter = async (hunter, row, button) => {
+    if (button.classList.contains('disabled')) {
       return;
     }
 
-    scanning = true;
     const label = button.querySelector('span');
-    const toCheck = everyone.filter((hunter) => !data.sent[hunter.snuid]);
+    button.classList.add('disabled');
+    label.textContent = 'Checking…';
+    row.querySelector('.mh-winter-tree-row-error')?.remove();
 
-    for (const [index, hunter] of toCheck.entries()) {
-      if (!scanning || !document.contains(root)) {
-        break;
-      }
-
-      label.textContent = `Checking ${index + 1} of ${toCheck.length}… (stop)`;
-      await loadPossibleGifts(hunter);
-      await new Promise((resolve) => setTimeout(resolve, SCAN_DELAY));
+    const checked = await loadPossibleGifts(hunter);
+    if (!document.contains(root)) {
+      return;
     }
 
-    scanning = false;
-    if (document.contains(root)) {
-      label.textContent = 'Check who I’ve gifted';
-      render();
+    if (!checked) {
+      button.classList.remove('disabled');
+      label.textContent = 'Check';
+      el('div', 'mh-winter-tree-row-error', "Couldn't check. Try again.", row.querySelector('.mh-winter-tree-row-details'));
+      return;
+    }
+
+    // A hunter we've sent to moves to the Gifted tab, so their row may be gone after this.
+    openSnuid = null;
+    render();
+    const newButton = list.querySelector(`.mh-winter-tree-row[data-snuid="${CSS.escape(hunter.snuid)}"] .mh-winter-tree-check`);
+    if (newButton) {
+      newButton.querySelector('span').textContent = 'Checked';
+      newButton.focus();
+    } else {
+      tabs.querySelector('[aria-pressed="true"]')?.focus();
     }
   };
 
@@ -788,12 +814,8 @@ const showDashboard = async () => {
     const unsentActive = unsent.filter((hunter) => !isInactive(hunter));
 
     header.replaceChildren();
-    if (data.isPreview) {
-      el('div', 'mh-winter-tree-preview-note', 'Preview with made-up data. Nothing is sent and nothing is saved.', header);
-    }
-
     if (data.canOpen) {
-      el('div', 'mh-winter-tree-closed', 'The Gift Opening Ceremony has started, so presents can’t be left under trees any more.', header);
+      el('div', 'mh-winter-tree-closed', "The Gift Opening Ceremony has started, so presents can't be left under trees any more.", header);
     } else if (data.ceremonyDate) {
       el('div', 'mh-winter-tree-deadline', `Leave presents before the Gift Opening Ceremony: ${data.ceremonyDate}, 4:00 PM UTC.`, header);
     }
@@ -804,12 +826,15 @@ const showDashboard = async () => {
       { id: 'unsent', label: `Not gifted (${showInactive ? unsent.length : unsentActive.length})` },
       { id: 'sent', label: `Gifted (${sent.length})` },
     ].forEach((tab) => {
-      const tabButton = el('button', `mh-winter-tree-tab${tab.id === activeTab ? ' active' : ''}`, tab.label, tabs);
+      const isActive = tab.id === activeTab;
+      const tabButton = el('button', `mh-winter-tree-tab${isActive ? ' active' : ''}`, tab.label, tabs);
       tabButton.type = 'button';
+      tabButton.setAttribute('aria-pressed', isActive ? 'true' : 'false');
       tabButton.addEventListener('click', () => {
         activeTab = tab.id;
         openSnuid = null;
         render();
+        tabs.querySelector('[aria-pressed="true"]')?.focus();
       });
     });
 
@@ -821,15 +846,15 @@ const showDashboard = async () => {
     list.replaceChildren();
     if (!rows.length) {
       const empty = {
-        owed: 'Nobody is waiting on a present from you.',
-        unsent: 'You’ve left a present for everyone.',
-        sent: 'You haven’t left any presents yet.',
+        owed: data.receivedChecked ? 'Nobody is waiting on a present from you.' : "Open the tree on your own profile to see who's left you presents.",
+        unsent: friends ? "You've left a present for everyone." : "Couldn't load your friends and teammates. Close this and open it again to retry.",
+        sent: "You haven't left any presents yet.",
       }[activeTab];
       el('div', 'mh-winter-tree-empty', empty, list);
     }
 
     const canSend = !data.canOpen;
-    rows.forEach((hunter) => list.append(makeRow(hunter, data, canSend ? openSend : null)));
+    rows.forEach((hunter) => list.append(makeRow(hunter, data, canSend ? openSend : null, canSend ? checkHunter : null)));
 
     if ('unsent' === activeTab) {
       const hiddenCount = unsent.length - unsentActive.length;
@@ -843,14 +868,6 @@ const showDashboard = async () => {
       }
     }
   };
-
-  const checkButton = makeMhButton({ text: 'Check who I’ve gifted', size: 'small', className: 'lightBlue mh-winter-tree-scan', appendTo: footer });
-  checkButton.addEventListener('click', (event) => {
-    event.preventDefault();
-    scan(checkButton);
-  });
-
-  el('div', 'mh-winter-tree-footnote', 'Looks up each hunter one at a time, so it can take a while.', footer);
 
   render();
 };
@@ -868,8 +885,9 @@ const winterTree = () => {
   onModuleToggle(MODULE_ID, {
     enable: decorateProfile,
     disable: () => {
-      scanning = false;
-      document.querySelectorAll('.mh-winter-tree-status, .mh-winter-tree-preview-tree').forEach((element) => element.remove());
+      popup?.hide?.();
+      popup = null;
+      document.querySelectorAll('.mh-winter-tree-status').forEach((element) => element.remove());
     },
   });
 };

@@ -156,7 +156,8 @@
   color: #c33;
 }
 
-.mh-winter-tree-send.disabled {
+.mh-winter-tree-send.disabled,
+.mh-winter-tree-check.disabled {
   pointer-events: none;
   opacity: 0.5;
 }
@@ -171,23 +172,6 @@
   display: block;
   margin: 8px auto;
   cursor: pointer;
-}
-
-.mh-winter-tree-footer {
-  display: flex;
-  flex-wrap: nowrap;
-  gap: 10px;
-  align-items: center;
-}
-
-.mh-winter-tree-scan {
-  flex-shrink: 0;
-  white-space: nowrap;
-}
-
-.mh-winter-tree-footnote {
-  font-size: 10px;
-  color: #666;
 }
 
 .mh-dark .mh-winter-tree-status {
@@ -209,8 +193,7 @@
 }
 
 .mh-dark .mh-winter-tree-row-meta,
-.mh-dark .mh-winter-tree-empty,
-.mh-dark .mh-winter-tree-footnote {
+.mh-dark .mh-winter-tree-empty {
   color: var(--d-text-muted);
 }
 
@@ -238,34 +221,6 @@
   background-color: var(--d-surface-inset);
 }
 
-.mh-winter-tree-preview-tree {
-  margin-bottom: 10px;
-  overflow: hidden;
-  font-weight: 700;
-  text-align: center;
-  border: 1px dashed #985f42;
-  border-radius: 8px;
-}
-
-.mh-winter-tree-preview-note {
-  padding: 6px 8px;
-  font-weight: 700;
-  color: #6b4a00;
-  background-color: #fff3c4;
-  border: 1px solid #e0c56e;
-  border-radius: 4px;
-}
-
-.mh-dark .mh-winter-tree-preview-tree {
-  border-color: var(--d-border);
-}
-
-.mh-dark .mh-winter-tree-preview-note {
-  color: var(--d-text-dark);
-  background-color: var(--d-yellow);
-  border-color: var(--d-border);
-}
-
 /* Send panel under a row */
 .mh-winter-tree-row.is-open {
   background-color: #fbf6e6;
@@ -282,7 +237,24 @@
   padding: 8px 4px 4px 40px;
 }
 
-.mh-winter-tree-row.is-open > .mh-winter-tree-send {
+.mh-winter-tree-send-panel.is-message {
+  display: flex;
+  gap: 8px 16px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.mh-winter-tree-send-panel.is-message .mh-winter-tree-send-actions {
+  flex-direction: row;
+}
+
+.mh-dark .mh-winter-tree-row-error {
+  /* Lighter than the send panel's error, since rows sit on the lighter panel background. */
+  color: #ffa3a3;
+}
+
+.mh-winter-tree-row.is-open > .mh-winter-tree-send,
+.mh-winter-tree-row.is-open > .mh-winter-tree-check {
   display: none;
 }
 
@@ -392,7 +364,8 @@
 }
 
 .mh-dark .mh-winter-tree-send-error {
-  color: var(--d-red);
+  /* --d-red is too dark to read on the open row's inset background. */
+  color: #ff8a8a;
 }
 
 .mh-dark .mh-winter-tree-tab:not(.active):hover {
