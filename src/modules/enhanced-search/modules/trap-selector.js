@@ -25,8 +25,16 @@ const addSearchTermsToComponent = (component) => {
  * built straight from these responses, so the terms have to be in place before the view stores it.
  *
  * @param {Object} response The response to add the terms to.
+ *
+ * @return {Object} A tagged copy of the response, leaving the original untouched.
  */
 const addSearchTermsToResponse = (response) => {
+  if (!response || 'object' !== typeof response) {
+    return response;
+  }
+
+  response = structuredClone(response);
+
   if (Array.isArray(response?.components)) {
     response.components.forEach((component) => addSearchTermsToComponent(component));
   }
@@ -34,12 +42,18 @@ const addSearchTermsToResponse = (response) => {
   if (response?.inventory) {
     Object.values(response.inventory).forEach((component) => addSearchTermsToComponent(component));
   }
+
+  return response;
 };
 
 /**
  * Tag the trap components as they come back from the game.
  *
  * `onRequest` only sees a copy of the response, so it can't be used to change what the view stores.
+ *
+ * Only the handler the request was made with gets the tagged copy. Other scripts read these
+ * endpoints too (MH-Tools' Best Setup bookmarklet posts with no success handler and reads names
+ * in `.done()`), and they have to see the names the game sent.
  */
 const interceptComponents = () => {
   $.ajaxPrefilter((options, originalOptions) => {
@@ -50,18 +64,20 @@ const interceptComponents = () => {
     const parentSuccess = options.success || originalOptions.success;
     const parentAjax = options.ajax;
 
+    if (!parentAjax && 'function' !== typeof parentSuccess) {
+      return;
+    }
+
     const success = (response) => {
-      addSearchTermsToResponse(response);
+      const tagged = addSearchTermsToResponse(response);
 
       // Changing a trap wraps its success handler in something that never resolves on its own, so
       // it has to be called directly rather than through the handler above.
       if (parentAjax) {
-        return parentAjax.ondone(response);
+        return parentAjax.ondone(tagged);
       }
 
-      if ('function' === typeof parentSuccess) {
-        return parentSuccess(response);
-      }
+      return parentSuccess(tagged);
     };
 
     options.success = success;
