@@ -1,0 +1,17 @@
+{
+  "version": "0.107.0",
+  "summary": "The Great Winter Hunt starts next week, and this update gets you ready for it, with a tracker for winter tree presents and a solver for Snowball Showdown. Happy hunting!",
+  "details": [
+    {
+      "title": "",
+      "items": [
+        "Gifts: Profiles with a winter tree have a \"Who to gift\" button. It lists your friends and teammates under Send back, Not gifted, and Gifted, with a Send button to wrap a present and a Check button to see what you've already sent them",
+        "Snowball Showdown: Tick \"Show solver\" above the board to shade each tile by its chance of a hit and show your best throw. \"Show all percentages\" puts the number on every tile",
+        "Snowball Showdown: The solver checks every way the remaining shapes could still fit on the board together, so each tile shows its real chance of a hit instead of a rough score. If you use the Snowball Showdown Helper userscript, the solver starts on and replaces its markers",
+        "Item search: Fixed other tools, like MH-Tools' Best Setup, seeing extra text in trap component names",
+        "Journal History: Fixed a repeated entry after the game's own pages, and the oldest pages sometimes being out of reach",
+        "Fixed a few journal, keyboard shortcut, and Fiery Warpath style issues"
+      ]
+    }
+  ]
+}

@@ -1,5 +1,17 @@
 # Changelog
 
+## Version 0.107.0
+
+- Better Gifts: Added a winter tree presents tracker. Profiles with a Great Winter Hunt tree get a "Who to gift" button that lists your friends and teammates under Send back, Not gifted, and Gifted. Each row can wrap and send a present, and Check asks the game what you've already sent that hunter
+- Location HUDs - Great Winter Hunt: Added a Snowball Showdown solver. "Show solver" above the board shades each tile by its chance of a hit and shows the best throw, and "Show all percentages" puts the number on every tile. It starts on for hunters using the Snowball Showdown Helper userscript, and replaces that script's markers
+- Better Journal: Fixed Journal History repeating an entry where the game's own pages end
+- Better Journal: Fixed the oldest Journal History entries sometimes being out of reach in the pager
+- Better Journal: Desert heater entry images are now sized like crafting entries
+- Keyboard Shortcuts: Unset shortcuts now show nothing instead of "undefined"
+- Location HUDs - Fiery Warpath: Lightened the HUD text so it's easier to read
+- Game and player text, like hunter names and imported shortcut labels, is now always added to the page as text, never as markup
+- Item abbreviation search: Fixed other tools, like MH-Tools' Best Setup bookmarklet, seeing the search terms in trap component names
+
 ## Version 0.106.2
 
 - Native Dark Mode: Fixed hard-to-read mouse names and charm counts in the Fiery Warpath tooltips
