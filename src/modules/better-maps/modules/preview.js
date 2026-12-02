@@ -1,6 +1,6 @@
 // treasureMapView-previewRewardsButton
 
-import { fetchMouseRip, makeElement, mapData, waitForElement } from '@utils';
+import { fetchMouseRip, formatNumber, makeElement, mapData, waitForElement } from '@utils';
 
 // The content stage runs on every map render pass, and several passes hit the same button
 // element. Without this the click handler stacks, and each copy prepends the quantity and
@@ -70,7 +70,7 @@ export default () => {
 
         const min = Number.parseInt(itemData.min, 10);
         const max = Number.parseInt(itemData.max, 10);
-        const quantity = makeElement('div', 'mh-improved-reward-quantity', min === max ? min.toLocaleString() : `${min.toLocaleString()} - ${max.toLocaleString()}`);
+        const quantity = makeElement('div', 'mh-improved-reward-quantity', min === max ? formatNumber(min) : `${formatNumber(min)} - ${formatNumber(max)}`);
         itemNameEl.prepend(quantity);
 
         const chance = Number.parseFloat(itemData.chance) || 0;

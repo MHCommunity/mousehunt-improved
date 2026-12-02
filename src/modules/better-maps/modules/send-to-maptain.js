@@ -1,4 +1,4 @@
-import { doRequest, getSetting, getUserItems, makeElement, makeMhButton } from '@utils';
+import { doRequest, formatNumber, getSetting, getUserItems, makeElement, makeMhButton } from '@utils';
 
 const ITEM_TYPE = 'super_brie_cheese';
 const CONFIRM_TIMEOUT = 4000;
@@ -77,7 +77,7 @@ const addSendToMaptain = async (mapData) => {
    * @param {boolean} isError Whether the message is an error.
    */
   const setStatus = (message = '', isError = false) => {
-    status.textContent = message || `To ${maptain.name} · You have ${owned.toLocaleString()}`;
+    status.textContent = message || `To ${maptain.name} · You have ${formatNumber(owned)}`;
     status.classList.toggle('mh-ui-send-to-maptain-status-error', isError);
   };
 
@@ -109,7 +109,7 @@ const addSendToMaptain = async (mapData) => {
     }
 
     if (amount > owned) {
-      setStatus(`You only have ${owned.toLocaleString()}`, true);
+      setStatus(`You only have ${formatNumber(owned)}`, true);
       return;
     }
 
@@ -117,7 +117,7 @@ const addSendToMaptain = async (mapData) => {
     if (!confirming) {
       confirming = true;
       sendButton.querySelector('span').textContent = 'Sure?';
-      setStatus(`Send ${amount.toLocaleString()} to ${maptain.name}?`);
+      setStatus(`Send ${formatNumber(amount)} to ${maptain.name}?`);
       confirmTimeout = setTimeout(() => {
         resetButton();
         setStatus();

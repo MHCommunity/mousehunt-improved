@@ -1,6 +1,7 @@
 import {
   addStyles,
   doRequest,
+  formatNumber,
   getCurrentPage,
   getSetting,
   getUserItems,
@@ -401,8 +402,8 @@ const updateFavoritesGroup = (subtabEl, favorites) => {
   // Recipes are filtered by whether they're known.
   const recipeFilter = ['known', 'unknown'].find((filter) => 'recipe' === subtabEl.getAttribute('data-tab') && subtabEl.classList.contains(filter));
   const count = recipeFilter ? group.querySelectorAll(`.inventoryPage-item.${recipeFilter}`).length : picked.size;
-  group.querySelector('.inventoryPage-tagContent-itemCount').textContent = count.toLocaleString();
-  link?.querySelector('span')?.replaceChildren(count.toLocaleString());
+  group.querySelector('.inventoryPage-tagContent-itemCount').textContent = formatNumber(count);
+  link?.querySelector('span')?.replaceChildren(formatNumber(count));
 
   const firstGroup = tagContent.querySelector(':scope > .inventoryPage-tagContent-tagGroup:not(.search, .mh-inventory-favorites-group)');
   if (firstGroup && group.nextElementSibling !== firstGroup) {

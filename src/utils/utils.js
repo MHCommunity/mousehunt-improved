@@ -457,14 +457,16 @@ const parseGold = (text) => {
 };
 
 /**
- * Format a number with thousands separators (e.g. 12345 -> "12,345").
+ * Format a number the way the game does (e.g. 12345 -> "12,345"), whatever language the browser is set to.
  *
- * @param {string|number} value The value to format.
+ * @param {string|number} value   The value to format.
+ * @param {Object}        options Options for `toLocaleString`, like `maximumFractionDigits`.
  *
- * @return {string} The formatted number.
+ * @return {string} The formatted number, or the value as text if it isn't a number.
  */
-const formatNumber = (value) => {
-  return Number(value || 0).toLocaleString();
+const formatNumber = (value, options = {}) => {
+  const number = Number('string' === typeof value ? value.replaceAll(',', '') : value || 0);
+  return Number.isNaN(number) ? `${value}` : number.toLocaleString('en-US', options);
 };
 
 /**

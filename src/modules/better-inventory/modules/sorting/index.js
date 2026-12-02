@@ -1,4 +1,4 @@
-import { addStyles, doEvent, doRequest, getCurrentPage, getData, getSetting, make, onNavigation, onRequest, saveSetting } from '@utils';
+import { addStyles, doEvent, doRequest, formatNumber, getCurrentPage, getData, getSetting, make, onNavigation, onRequest, saveSetting } from '@utils';
 
 import styles from './styles.css';
 
@@ -361,7 +361,7 @@ const flattenSubtab = (subtabEl, sort) => {
   ).size;
 
   title.textContent = `${getActiveTagName(subtabEl)} (`;
-  make('span', 'inventoryPage-tagContent-itemCount', count.toLocaleString(), title);
+  make('span', 'inventoryPage-tagContent-itemCount', formatNumber(count), title);
   title.append(')');
 };
 

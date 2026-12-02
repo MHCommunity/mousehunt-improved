@@ -1,5 +1,5 @@
 /**
- * Format a number with locale separators.
+ * Format a number with comma separators, like the game does.
  *
  * @param {number} value  The value to format.
  * @param {number} digits Number of fraction digits to show.
@@ -11,7 +11,7 @@ const formatNumber = (value, digits = 0) => {
     return '-';
   }
 
-  return Number(value).toLocaleString(undefined, {
+  return Number(value).toLocaleString('en-US', {
     maximumFractionDigits: digits,
     minimumFractionDigits: digits,
   });
@@ -30,18 +30,18 @@ const shortNumber = (value) => {
   }
 
   if (Math.abs(value) >= 1e9) {
-    return `${(value / 1e9).toLocaleString(undefined, { maximumFractionDigits: 2 })}b`;
+    return `${(value / 1e9).toLocaleString('en-US', { maximumFractionDigits: 2 })}b`;
   }
 
   if (Math.abs(value) >= 1e6) {
-    return `${(value / 1e6).toLocaleString(undefined, { maximumFractionDigits: 1 })}m`;
+    return `${(value / 1e6).toLocaleString('en-US', { maximumFractionDigits: 1 })}m`;
   }
 
   if (Math.abs(value) >= 1e4) {
-    return `${(value / 1e3).toLocaleString(undefined, { maximumFractionDigits: 1 })}k`;
+    return `${(value / 1e3).toLocaleString('en-US', { maximumFractionDigits: 1 })}k`;
   }
 
-  return value.toLocaleString();
+  return value.toLocaleString('en-US');
 };
 
 /**
@@ -98,18 +98,18 @@ const formatDuration = (days) => {
   }
 
   if (days < 1) {
-    return `${Math.max(1, Math.round(days * 24)).toLocaleString()} hours`;
+    return `${Math.max(1, Math.round(days * 24)).toLocaleString('en-US')} hours`;
   }
 
   if (days < 60) {
-    return `${Math.round(days).toLocaleString()} days`;
+    return `${Math.round(days).toLocaleString('en-US')} days`;
   }
 
   if (days < 730) {
-    return `${(days / 30.44).toLocaleString(undefined, { maximumFractionDigits: 1 })} months`;
+    return `${(days / 30.44).toLocaleString('en-US', { maximumFractionDigits: 1 })} months`;
   }
 
-  return `${(days / 365.25).toLocaleString(undefined, { maximumFractionDigits: 1 })} years`;
+  return `${(days / 365.25).toLocaleString('en-US', { maximumFractionDigits: 1 })} years`;
 };
 
 export { formatDate, formatDateRange, formatDuration, formatNumber, shortNumber };

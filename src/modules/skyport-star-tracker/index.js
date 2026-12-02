@@ -3,6 +3,7 @@ import {
   addSubmenuItem,
   debuglog,
   doRequest,
+  formatNumber,
   getCurrentLocation,
   getSetting,
   makeCollapsible,
@@ -152,7 +153,7 @@ const makeMouseRow = (mouse, threshold) => {
 
   // In caught mode a listed mouse is simply uncaught, so a "0/1" count is just noise.
   if (threshold.value > 1) {
-    makeElement('div', 'mh-skyport-star-tracker-mouse-catches', `${getCatches(mouse.type).toLocaleString()}/${threshold.value.toLocaleString()}`, row);
+    makeElement('div', 'mh-skyport-star-tracker-mouse-catches', `${formatNumber(getCatches(mouse.type))}/${formatNumber(threshold.value)}`, row);
   }
 
   if (getCatches(mouse.type) >= threshold.value) {
@@ -460,7 +461,7 @@ const addRaidIntel = async () => {
 
     if (needed.length) {
       const neededNames = needed.map((mouse) => {
-        return threshold.value > 1 ? `${mouse.name} (${getCatches(mouse.type).toLocaleString()}/${threshold.value.toLocaleString()})` : mouse.name;
+        return threshold.value > 1 ? `${mouse.name} (${formatNumber(getCatches(mouse.type))}/${formatNumber(threshold.value)})` : mouse.name;
       });
 
       intel.title = `Still needed:\n${neededNames.join('\n')}`;

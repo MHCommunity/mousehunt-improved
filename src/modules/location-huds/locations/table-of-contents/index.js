@@ -37,28 +37,28 @@ const displayResults = (results, timeTaken) => {
       </div>
       <div class="result">
         <div class="label">Current Words</div>
-        <div class="value">${currentWordCount?.toLocaleString()}</div>
+        <div class="value">${formatNumber(currentWordCount)}</div>
       </div>
     </div>
     <div class="group mean">
       <div class="result">
         <div class="label">Expected Volume</div>
-        <div class="value">${expectedVolume.toLocaleString()}</div>
+        <div class="value">${formatNumber(expectedVolume)}</div>
       </div>
       <div class="result">
         <div class="label">Expected Words</div>
-        <div class="value">${expectedWords?.toLocaleString()}</div>
+        <div class="value">${formatNumber(expectedWords)}</div>
       </div>
     </div>
     <div class="group items">
       <div class="result">
         <div class="label">Expected Gnawbels</div>
-        <div class="value">${results?.mostLikely?.gnawbels?.toLocaleString()}</div>
+        <div class="value">${formatNumber(results?.mostLikely?.gnawbels)}</div>
       </div>
       <div class="result processors">
         <div class="result">
           <div class="label">Expected Processors</div>
-          <div class="value">${results?.mostLikely?.processors?.toLocaleString()}</div>
+          <div class="value">${formatNumber(results?.mostLikely?.processors)}</div>
         </div>
       </div>
     </div>
@@ -120,9 +120,9 @@ const displayResults = (results, timeTaken) => {
     text += `<li class="result ${classname}" id="mh-toc-sim-volume-${chance.volume}">
       <span class="volume">${chance.volume}</span>
       <span class="number">${chancePercent.toFixed(1)}%</span>
-      <span class="words">${wordsToGo?.toLocaleString()}</span>
-      <span class="gnawbels">${chance.gnawbels?.toLocaleString()}</span>
-      <span class="processors">${chance.processors?.toLocaleString()}</span>
+      <span class="words">${formatNumber(wordsToGo)}</span>
+      <span class="gnawbels">${formatNumber(chance.gnawbels)}</span>
+      <span class="processors">${formatNumber(chance.processors)}</span>
     </li>`;
   }
 

@@ -1,4 +1,4 @@
-import { addStyles, createPopup, doRequest, getData, getSetting, makeElement, saveSetting } from '@utils';
+import { addStyles, createPopup, doRequest, formatNumber, getData, getSetting, makeElement, saveSetting } from '@utils';
 import { getItemDroppers } from '@utils/shared/loot';
 
 import ways from './ways';
@@ -240,7 +240,7 @@ const showEggDetails = (type) => {
   const collected = makeElement('div', 'mh-egg-helper-collected');
   if (egg.quantity > 0) {
     collected.append('You have ');
-    makeLink('', `${egg.quantity.toLocaleString()} in your inventory`, () => hg.views.ItemView.show(egg.type), collected);
+    makeLink('', `${formatNumber(egg.quantity)} in your inventory`, () => hg.views.ItemView.show(egg.type), collected);
     collected.append('.');
   } else if (isFound(egg)) {
     collected.textContent = 'You have collected this egg, but have none in your inventory.';

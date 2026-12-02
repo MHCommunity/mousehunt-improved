@@ -1,4 +1,4 @@
-import { cacheGet, cacheSet, debuglog, getSetting, isDarkMode, loadHighcharts, makeCollapsible, makeElement } from '@utils';
+import { cacheGet, cacheSet, debuglog, formatNumber, getSetting, isDarkMode, loadHighcharts, makeCollapsible, makeElement } from '@utils';
 
 /**
  * Price history charts for the marketplace item view, using data from
@@ -114,7 +114,7 @@ const formatSbPrice = (value) => {
     digits = 2;
   }
 
-  return value.toLocaleString(undefined, { maximumFractionDigits: digits, minimumFractionDigits: digits });
+  return formatNumber(value, { maximumFractionDigits: digits, minimumFractionDigits: digits });
 };
 
 /**
@@ -170,9 +170,9 @@ const renderStats = (area, marketData) => {
   };
 
   stats.innerHTML = '';
-  addStat('Average price', `${price.toLocaleString()}g`, sbPrice > 0 ? `${formatSbPrice(sbPrice)} SB` : '');
-  addStat('Trade volume', volume.toLocaleString(), formatCompactGold(volume * price));
-  addStat('7-day trade volume', weekVolume.toLocaleString(), formatCompactGold(weekGold));
+  addStat('Average price', `${formatNumber(price)}g`, sbPrice > 0 ? `${formatSbPrice(sbPrice)} SB` : '');
+  addStat('Trade volume', formatNumber(volume), formatCompactGold(volume * price));
+  addStat('7-day trade volume', formatNumber(weekVolume), formatCompactGold(weekGold));
 };
 
 /**
@@ -473,7 +473,7 @@ const renderPriceChart = (itemId, container, marketData, plotBands, colors) => {
              * @return {string} The formatted label.
              */
             formatter() {
-              return `${this.value.toLocaleString()}g`;
+              return `${formatNumber(this.value)}g`;
             },
             style: {
               color: colors.text,
@@ -498,7 +498,7 @@ const renderPriceChart = (itemId, container, marketData, plotBands, colors) => {
              * @return {string} The formatted label.
              */
             formatter() {
-              return `${this.value.toLocaleString()} SB`;
+              return `${formatNumber(this.value)} SB`;
             },
             style: {
               color: colors.sb,
@@ -532,7 +532,7 @@ const renderPriceChart = (itemId, container, marketData, plotBands, colors) => {
              * @return {string} The tooltip markup.
              */
             pointFormatter() {
-              return `<span style="color:${this.color}">●</span> ${this.series.name}: <b>${this.y.toLocaleString()}g</b><br/>`;
+              return `<span style="color:${this.color}">●</span> ${this.series.name}: <b>${formatNumber(this.y)}g</b><br/>`;
             },
           },
           type: 'area',
@@ -556,7 +556,7 @@ const renderPriceChart = (itemId, container, marketData, plotBands, colors) => {
              * @return {string} The tooltip markup.
              */
             pointFormatter() {
-              return `<span style="color:${this.color}">●</span> ${this.series.name}: <b>${this.y ? this.y.toLocaleString() : 'n/a'}</b><br/>`;
+              return `<span style="color:${this.color}">●</span> ${this.series.name}: <b>${this.y ? formatNumber(this.y) : 'n/a'}</b><br/>`;
             },
           },
           type: 'column',
@@ -609,7 +609,7 @@ const renderPriceChart = (itemId, container, marketData, plotBands, colors) => {
  * @return {string} The tooltip markup.
  */
 const goldPointFormatter = function () {
-  return `<span style="color:${this.color}">●</span> ${this.series.name}: <b>${this.y.toLocaleString(undefined, { maximumFractionDigits: 0 })}g</b><br/>`;
+  return `<span style="color:${this.color}">●</span> ${this.series.name}: <b>${formatNumber(this.y, { maximumFractionDigits: 0 })}g</b><br/>`;
 };
 
 /**
@@ -683,7 +683,7 @@ const renderStockChart = (container, stockData, plotBands, colors) => {
              * @return {string} The formatted label.
              */
             formatter() {
-              return `${this.value.toLocaleString()}g`;
+              return `${formatNumber(this.value)}g`;
             },
             style: {
               color: colors.text,
@@ -747,7 +747,7 @@ const renderStockChart = (container, stockData, plotBands, colors) => {
              * @return {string} The tooltip markup.
              */
             pointFormatter() {
-              return `<span style="color:${this.color}">●</span> ${this.series.name}: <b>${this.y.toLocaleString(undefined, { maximumFractionDigits: 0 })}</b><br/>`;
+              return `<span style="color:${this.color}">●</span> ${this.series.name}: <b>${formatNumber(this.y, { maximumFractionDigits: 0 })}</b><br/>`;
             },
           },
           type: 'area',

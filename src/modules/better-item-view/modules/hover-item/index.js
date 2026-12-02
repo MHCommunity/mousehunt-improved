@@ -1,4 +1,4 @@
-import { addStyles, createHoverCard, doRequest, makeElement, onEvent, onJournalEntry } from '@utils';
+import { addStyles, createHoverCard, doRequest, formatNumber, makeElement, onEvent, onJournalEntry } from '@utils';
 import styles from './styles.css';
 
 let lastFetchedItem = null;
@@ -62,7 +62,7 @@ const makeItemMarkup = (item) => {
 
   const quantity = makeElement('div', 'item-quanity');
   makeElement('span', '', 'You own: ', quantity);
-  makeElement('span', '', item.quantity.toLocaleString(), quantity);
+  makeElement('span', '', formatNumber(item.quantity), quantity);
 
   itemText.append(quantity);
 

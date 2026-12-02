@@ -1,4 +1,17 @@
-import { getArForMouse, getCurrentLocation, getData, getSetting, lsGet, lsSet, make, makeCollapsible, makeMhButton, mapData, showTravelConfirmationNoDetails } from '@utils';
+import {
+  formatNumber,
+  getArForMouse,
+  getCurrentLocation,
+  getData,
+  getSetting,
+  lsGet,
+  lsSet,
+  make,
+  makeCollapsible,
+  makeMhButton,
+  mapData,
+  showTravelConfirmationNoDetails,
+} from '@utils';
 
 import { getMapScope } from '../utils';
 import { getMouseDataForMap } from './tab-sorted';
@@ -396,15 +409,6 @@ const makeSetupTitle = (setup, environment) => {
 };
 
 /**
- * Format a hunt count with thousands separators.
- *
- * @param {number} count The count.
- *
- * @return {string} The formatted count.
- */
-const formatCount = (count) => Number(count || 0).toLocaleString();
-
-/**
  * Make the expanded details for a setup: a table per mouse of where it can be caught,
  * with the bait, stage, rate, and sample size for each option.
  *
@@ -473,9 +477,9 @@ const makeSetupDetails = ({ setup, mice, mouseRows, findEnvironment }) => {
 
       make('td', 'plan-detail-col-bait', row.cheese || '—', tr);
       make('td', 'plan-detail-col-rate', formatRate(row.rate), tr);
-      const samples = make('td', ['plan-detail-col-samples', row.hunts < MIN_HUNTS ? 'plan-detail-thin' : ''], formatCount(row.hunts), tr);
+      const samples = make('td', ['plan-detail-col-samples', row.hunts < MIN_HUNTS ? 'plan-detail-thin' : ''], formatNumber(row.hunts), tr);
       if (row.hunts < MIN_HUNTS) {
-        samples.title = `Fewer than ${formatCount(MIN_HUNTS)} hunts recorded, treat with caution`;
+        samples.title = `Fewer than ${formatNumber(MIN_HUNTS)} hunts recorded, treat with caution`;
       }
     });
 

@@ -4,6 +4,7 @@ import {
   dataSet,
   debuglog,
   doRequest,
+  formatNumber,
   getSetting,
   groupItemOptions,
   isModuleEnabled,
@@ -324,7 +325,7 @@ const isInactive = (hunter) => Number.isFinite(hunter.lastActive) && Date.now() 
  *
  * @return {string} The description.
  */
-const describeSent = (items = []) => items.map((item) => `${item.quantity.toLocaleString()} × ${item.name}`).join(', ');
+const describeSent = (items = []) => items.map((item) => `${formatNumber(item.quantity)} × ${item.name}`).join(', ');
 
 /**
  * Make an element with text content.
@@ -563,9 +564,7 @@ const makeSendPanel = async ({ hunter, data, onSent, onCancel }) => {
   let type = giftable.some((gift) => gift.type === lastGift.type) ? lastGift.type : giftable[0].type;
   const getGift = () => giftable.find((gift) => gift.type === type);
 
-  const options = await groupItemOptions(
-    giftable.map((gift) => ({ name: decodeName(gift.name), value: gift.type, image: gift.thumb, note: Number(gift.quantity).toLocaleString() }))
-  );
+  const options = await groupItemOptions(giftable.map((gift) => ({ name: decodeName(gift.name), value: gift.type, image: gift.thumb, note: formatNumber(gift.quantity) })));
 
   const presentField = el('div', 'mh-winter-tree-send-field', '', panel);
   el('span', 'mh-winter-tree-send-label', 'Present', presentField);
@@ -603,7 +602,7 @@ const makeSendPanel = async ({ hunter, data, onSent, onCancel }) => {
   addMathButtons();
 
   const actions = el('div', 'mh-winter-tree-send-actions', '', panel);
-  const cost = data.wrapCost ? ` (${data.wrapCost.toLocaleString()} gold)` : '';
+  const cost = data.wrapCost ? ` (${formatNumber(data.wrapCost)} gold)` : '';
   const sendButton = makeButton({ text: `Wrap and send${cost}`, size: 'small', className: 'mh-winter-tree-send-confirm', appendTo: actions });
   makeCancelButton(actions, onCancel);
 
@@ -628,7 +627,7 @@ const makeSendPanel = async ({ hunter, data, onSent, onCancel }) => {
     const quantity = /^\d+$/.test(typed) ? Number(typed) : 0;
     if (!gift || quantity < 1 || quantity > Number(gift.quantity)) {
       quantityInput.classList.add('error');
-      error.textContent = `Pick between 1 and ${Number(gift?.quantity || 0).toLocaleString()}.`;
+      error.textContent = `Pick between 1 and ${formatNumber(gift?.quantity)}.`;
       return;
     }
 

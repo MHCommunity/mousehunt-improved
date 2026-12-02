@@ -1,4 +1,4 @@
-import { loadHighcharts } from '@utils';
+import { formatNumber, loadHighcharts } from '@utils';
 
 import { shortNumber } from './format';
 
@@ -157,7 +157,7 @@ const renderForecastChart = async (container, forecastData) => {
        * @return {string} The tooltip markup.
        */
       formatter() {
-        return `<b>${Highcharts.dateFormat('%b %e, %Y %l:%M %p', this.x)}</b><br/>${Number(this.y).toLocaleString()} wisdom`;
+        return `<b>${Highcharts.dateFormat('%b %e, %Y %l:%M %p', this.x)}</b><br/>${formatNumber(this.y)} wisdom`;
       },
     },
     series: [

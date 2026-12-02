@@ -2,6 +2,7 @@ import {
   addStyles,
   addSubmenuItem,
   doRequest,
+  formatNumber,
   getArForMouse,
   getData,
   getFlag,
@@ -157,7 +158,7 @@ const addRewards = async (mouseId, mouseView, wrapper) => {
   const rewards = [
     { key: 'gold', label: 'Gold', value: values.textContent.match(/([\d,]+)\s*Gold/i)?.[1] },
     { key: 'points', label: 'Points', value: values.textContent.match(/([\d,]+)\s*Points/i)?.[1] },
-    { key: 'wisdom', label: 'Wisdom', value: wisdom ? wisdom.toLocaleString() : null },
+    { key: 'wisdom', label: 'Wisdom', value: wisdom ? formatNumber(wisdom) : null },
   ];
 
   rewards.forEach(({ key, label, value }) => {
@@ -678,7 +679,7 @@ const copyKingsCrowns = () => {
       if (group.mice.length === 0) {
         return;
       }
-      lines.push(`${group.name} (${group.mice.length})`, `Earned at ${group.min.toLocaleString()} catches`);
+      lines.push(`${group.name} (${group.mice.length})`, `Earned at ${formatNumber(group.min)} catches`);
       group.mice.forEach((mouse) => {
         lines.push(`${mouse.catches}`, `${mouse.name}`);
       });

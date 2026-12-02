@@ -1,4 +1,4 @@
-import { dataGet, dataSet, doRequest, makeElement, makeElementDraggable, parseNumber } from '@utils';
+import { dataGet, dataSet, doRequest, formatNumber, makeElement, makeElementDraggable, parseNumber } from '@utils';
 
 import { getMouseStats, makeMouseList, makeStatsModal } from './stats';
 
@@ -212,7 +212,7 @@ const renderSummary = (stats, body) => {
   const completeCount = stats.locations.filter((location) => location.caught >= location.total).length;
 
   const total = makeElement('div', 'mh-catch-stats-summary-total');
-  makeElement('span', 'mh-catch-stats-summary-total-count', `${totalCaught.toLocaleString()} / ${totalMice.toLocaleString()} mice`, total);
+  makeElement('span', 'mh-catch-stats-summary-total-count', `${formatNumber(totalCaught)} / ${formatNumber(totalMice)} mice`, total);
   makeElement('span', 'mh-catch-stats-summary-total-percent', `${percent}%`, total);
   meta.append(total);
 

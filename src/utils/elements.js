@@ -690,7 +690,7 @@ const updateTrapStat = (statsContainer, statClass, newValue, currentValue, isPer
     return;
   }
 
-  valueElement.innerText = `${newValue.toLocaleString()}${isPercent ? '%' : ''}`;
+  valueElement.innerText = `${newValue.toLocaleString('en-US')}${isPercent ? '%' : ''}`;
 
   // Compare as numbers, the formatted string would compare as NaN.
   if ('number' === typeof currentValue && !Number.isNaN(currentValue)) {

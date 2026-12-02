@@ -1,4 +1,4 @@
-import { addStyles, getSetting, escapeHtml, getUserTitle, makeElement } from '@utils';
+import { addStyles, formatNumber, getSetting, escapeHtml, getUserTitle, makeElement } from '@utils';
 
 import settings from './settings';
 
@@ -119,8 +119,8 @@ const getLegacyHudHtml = () => {
     </div>
     <div class="hudstatlist legacyFix">
       <ul>
-        ${getStat('gold', 'Gold', user?.gold.toLocaleString())}
-        ${getStat('points', 'Points', user?.points.toLocaleString())}
+        ${getStat('gold', 'Gold', formatNumber(user?.gold))}
+        ${getStat('points', 'Points', formatNumber(user?.points))}
         ${getEquippedStat('bait', 'Bait', user?.bait_item_id, user?.bait_name, user?.bait_quantity)}
       </ul>
     </div>

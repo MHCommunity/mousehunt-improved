@@ -1,5 +1,5 @@
 import { decorateKingsCrowns } from '../kings-crowns';
-import { doRequest, getCurrentPage, getCurrentSubtab, getCurrentTab, makeElement, onNavigation, sessionGet, sessionSet, waitForElement } from '@utils';
+import { doRequest, formatNumber, getCurrentPage, getCurrentSubtab, getCurrentTab, makeElement, onNavigation, sessionGet, sessionSet, waitForElement } from '@utils';
 
 /**
  * Make the King's Crowns tab.
@@ -482,7 +482,7 @@ const addCategoryTotals = (category) => {
   ].forEach(([label, value]) => {
     const stat = makeElement('span', 'mh-category-totals-stat');
     makeElement('span', 'mh-category-totals-label', `${label}: `, stat);
-    makeElement('b', '', value.toLocaleString(), stat);
+    makeElement('b', '', formatNumber(value), stat);
     totals.append(stat);
   });
 

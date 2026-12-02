@@ -5,6 +5,7 @@ import {
   cacheSet,
   doEvent,
   doRequest,
+  formatNumber,
   getFlag,
   getData,
   getUserItems,
@@ -218,7 +219,7 @@ const showResult = (result, item, quantity, data) => {
 
   const verb = item.actionVerb || 'Open';
   const pastVerb = verb.endsWith('e') ? `${verb}d` : `${verb}ed`;
-  makeElement('div', 'mh-quick-items-menu-result-title', `${pastVerb} ${quantity.toLocaleString()} ${item.name}.`, result);
+  makeElement('div', 'mh-quick-items-menu-result-title', `${pastVerb} ${formatNumber(quantity)} ${item.name}.`, result);
 
   const items = data?.convertible_open?.items || [];
   if (!items.length) {
@@ -228,7 +229,7 @@ const showResult = (result, item, quantity, data) => {
   const list = makeElement('ul', 'mh-quick-items-menu-result-items');
   items.forEach((resultItem) => {
     const row = makeElement('li', '');
-    makeElement('span', 'quantity', `${Number(resultItem.quantity || 0).toLocaleString()}×`, row);
+    makeElement('span', 'quantity', `${formatNumber(resultItem.quantity)}×`, row);
     makeElement('span', 'name', resultItem.name, row);
     list.append(row);
   });
@@ -362,7 +363,7 @@ const createEntry = (itemType, tab) => {
     switch (item?.kind) {
       case 'convertible': {
         const quantity = Number.parseInt(elements.quantity.value, 10);
-        label.textContent = `${item.actionVerb || 'Open'}${quantity > 0 && item.quantity > 0 ? ` ${quantity.toLocaleString()}` : ''}`;
+        label.textContent = `${item.actionVerb || 'Open'}${quantity > 0 && item.quantity > 0 ? ` ${formatNumber(quantity)}` : ''}`;
         break;
       }
       case 'trap':
@@ -434,7 +435,7 @@ const createEntry = (itemType, tab) => {
         elements.powerType.hidden = !item.stats?.power_type;
         elements.powerType.style.backgroundImage = item.stats?.power_type ? `url(https://www.mousehuntgame.com/images/powertypes/${item.stats.power_type}.png)` : '';
       } else {
-        elements.owned.textContent = quantity.toLocaleString();
+        elements.owned.textContent = formatNumber(quantity);
       }
 
       // Only convertibles use the quantity. Disabled, it can't stop the form from sending when it's hidden.
@@ -571,7 +572,7 @@ const createEntry = (itemType, tab) => {
     }
 
     if (quantity > item.quantity) {
-      showError(tab.result, `You only have ${item.quantity.toLocaleString()}.`);
+      showError(tab.result, `You only have ${formatNumber(item.quantity)}.`);
       return;
     }
 
@@ -960,7 +961,7 @@ const createTab = (pin) => {
     auraTime.textContent = display?.isAuraActive() ? getRemainingShort(display.getAuraExpiry()) : '';
 
     // Message items, weapons, bases, and recipes aren't used up, so their quantity doesn't matter.
-    count.textContent = item && countedKinds.has(item.kind) ? (item.quantity || 0).toLocaleString() : '';
+    count.textContent = item && countedKinds.has(item.kind) ? formatNumber(item.quantity) : '';
   };
 
   /**

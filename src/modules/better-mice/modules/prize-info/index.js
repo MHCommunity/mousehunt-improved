@@ -1,4 +1,4 @@
-import { addStyles, getData, makeElement, onNavigation, parseMouseHuntDate, sessionGet, sessionSet } from '@utils';
+import { addStyles, formatNumber, getData, makeElement, onNavigation, parseMouseHuntDate, sessionGet, sessionSet } from '@utils';
 
 import styles from './styles.css';
 
@@ -265,8 +265,8 @@ const makePrizeHistoryCard = (mouse, history, thumbnails) => {
     imageWrapper.append(image);
   }
 
-  const badge = makeElement('div', 'mh-improved-prize-history-card-catches', catches.toLocaleString());
-  badge.title = `${catches.toLocaleString()} ${1 === catches ? 'catch' : 'catches'}`;
+  const badge = makeElement('div', 'mh-improved-prize-history-card-catches', formatNumber(catches));
+  badge.title = `${formatNumber(catches)} ${1 === catches ? 'catch' : 'catches'}`;
   imageWrapper.append(badge);
 
   imageWrapper.addEventListener('click', showMouseView);

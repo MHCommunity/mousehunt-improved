@@ -1,4 +1,4 @@
-import { addStyles, getData, getSetting, makeCollapsible, makeElement, onNavigation, saveSetting, waitForElement } from '@utils';
+import { addStyles, formatNumber, getData, getSetting, makeCollapsible, makeElement, onNavigation, saveSetting, waitForElement } from '@utils';
 
 import styles from './styles.css';
 
@@ -98,7 +98,7 @@ const makeTile = (type, label, count, total) => {
   makeElement('div', ['mouseCrownsView-crown', type], '', tile);
 
   const text = makeElement('div', 'mh-crown-summary-text');
-  makeElement('div', 'mh-crown-summary-count', count.toLocaleString(), text);
+  makeElement('div', 'mh-crown-summary-count', formatNumber(count), text);
   makeElement('div', 'mh-crown-summary-label', label, text);
   makeElement('div', 'mh-crown-summary-percent', formatPercent(count, total), text);
   tile.append(text);
@@ -204,8 +204,8 @@ const addPowerTypes = async (view, summary) => {
     button.append(icon);
 
     const count = crowned[type] || 0;
-    makeElement('span', 'mh-crown-power-type-count', count.toLocaleString(), button);
-    makeElement('span', 'mh-crown-power-type-total', `/${totals[type].toLocaleString()}`, button);
+    makeElement('span', 'mh-crown-power-type-count', formatNumber(count), button);
+    makeElement('span', 'mh-crown-power-type-total', `/${formatNumber(totals[type])}`, button);
     if (count === totals[type]) {
       button.classList.add('complete');
     }
@@ -243,7 +243,7 @@ const addSummary = async (view, showTotals) => {
   makeElement('div', ['mouseCrownsView-crown', 'silver'], '', header);
   const name = makeElement('div', 'mouseCrownsView-group-header-name');
   makeElement('b', '', showTotals ? 'Crown Summary' : 'Power Type Mastery', name);
-  makeElement('div', 'mouseCrownsView-group-header-subtitle', `${total.toLocaleString()} mice`, name);
+  makeElement('div', 'mouseCrownsView-group-header-subtitle', `${formatNumber(total)} mice`, name);
   header.append(name);
   summary.append(header);
 

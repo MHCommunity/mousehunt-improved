@@ -1,4 +1,4 @@
-import { addStyles, getSetting, onNavigation, parseNumber } from '@utils';
+import { addStyles, formatNumber, getSetting, onNavigation, parseNumber } from '@utils';
 
 import settings from './settings';
 
@@ -70,7 +70,7 @@ const useConvertible = (element, type) => {
 
       const newQuantity = data?.inventory?.[itemType]?.quantity;
       if (quantityEl && newQuantity !== undefined) {
-        quantityEl.textContent = Number(newQuantity).toLocaleString();
+        quantityEl.textContent = formatNumber(newQuantity);
       }
     },
     done

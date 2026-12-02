@@ -1,4 +1,4 @@
-import { addModuleStyles, getSetting, make, onEvent, onRequest, saveSetting } from '@utils';
+import { addModuleStyles, formatNumber, getSetting, make, onEvent, onRequest, saveSetting } from '@utils';
 
 const classifications = new Set(['weapon', 'base', 'trinket', 'bait', 'skin']);
 
@@ -123,7 +123,7 @@ const makeTile = (item, appendTo) => {
   make('div', 'campPage-trap-itemBrowser-favorite-item-image-frame', '', image);
 
   if ('bait' === item.classification || 'trinket' === item.classification) {
-    make('div', 'campPage-trap-itemBrowser-favorite-item-image-quantity', Number(item.quantity).toLocaleString(), image);
+    make('div', 'campPage-trap-itemBrowser-favorite-item-image-quantity', formatNumber(item.quantity), image);
   }
 
   image.addEventListener('click', (event) => {

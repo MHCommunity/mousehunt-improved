@@ -1,4 +1,4 @@
-import { addStyles, cacheGet, cacheSet, getCurrentSubtab, getCurrentTab, getUserItems, makeElement, onEvent, onNavigation } from '@utils';
+import { addStyles, cacheGet, cacheSet, formatNumber, getCurrentSubtab, getCurrentTab, getUserItems, makeElement, onEvent, onNavigation } from '@utils';
 
 import styles from './styles.css';
 
@@ -494,7 +494,7 @@ const modifySmashableTooltip = async () => {
         if ('gold_stat_item' === itemDataItem.type) {
           // convert to k or m
           const quantityInt = Number.parseInt(quantity);
-          quantity = quantityInt >= 1000000 ? `${Math.floor(quantityInt / 100000) / 10}m` : quantity.toLocaleString();
+          quantity = quantityInt >= 1000000 ? `${Math.floor(quantityInt / 100000) / 10}m` : formatNumber(quantity);
         }
 
         makeElement(

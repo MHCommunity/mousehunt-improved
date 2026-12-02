@@ -6,6 +6,7 @@ import {
   cacheSet,
   debuglog,
   doRequest,
+  formatNumber,
   getCurrentLocation,
   getCurrentLocationName,
   getCurrentPage,
@@ -1291,7 +1292,7 @@ const getItemOptions = async (type, currentId) => {
         type: item.type,
         image: item.thumbnail,
         classification: type,
-        note: Number.isNaN(quantity) ? '' : quantity.toLocaleString(),
+        note: Number.isNaN(quantity) ? '' : formatNumber(quantity),
       };
     });
 
