@@ -1,4 +1,4 @@
-import { addHudStyles, addStyles, getCurrentLocation, getData, makeElement, makeMathButtons, makeMhButton, onDialogShow, onEvent, onRequest, parseNumber } from '@utils';
+import { addHudStyles, addStyles, getCurrentLocation, getData, makeElement, makeMathButtons, onDialogShow, onEvent, onRequest, parseNumber } from '@utils';
 
 import globalStyles from './global.css';
 import styles from './styles.css';
@@ -263,46 +263,6 @@ const getGolemCounts = () => {
 };
 
 /**
- * Modify the advent calendar popup to allow for spoilers.
- */
-const adventCalendarPopup = () => {
-  const suffix = document.querySelector('#overlayPopup .suffix');
-  if (!suffix) {
-    return;
-  }
-
-  const existingToggle = document.querySelector('.toggle-advent-calendar-spoilers');
-  if (existingToggle) {
-    return;
-  }
-
-  const toggleBtn = makeMhButton({
-    text: 'View unblurred calendar',
-    className: ['toggle-advent-calendar-spoilers'],
-    appendTo: suffix,
-  });
-
-  toggleBtn.setAttribute('data-enabled', 'false');
-  addHudListener(toggleBtn, 'click', () => {
-    const popup = document.querySelector('#overlayPopup');
-    if (!popup) {
-      return;
-    }
-
-    popup.classList.toggle('advent-calendar-spoilers');
-
-    const enabled = toggleBtn.getAttribute('data-enabled');
-    if ('true' === enabled) {
-      toggleBtn.setAttribute('data-enabled', 'false');
-      toggleBtn.querySelector('span').innerText = 'View unblurred calendar';
-    } else {
-      toggleBtn.setAttribute('data-enabled', 'true');
-      toggleBtn.querySelector('span').innerText = 'Hide unblurred calendar';
-    }
-  });
-};
-
-/**
  * Hide the advent calendar in the menu after December.
  *
  * @return {string} The CSS to hide the advent calendar.
@@ -377,7 +337,6 @@ const giftingPopup = () => {
 const greatWinterHuntGlobal = () => {
   addStyles(globalStyles, 'location-hud-events-great-winter-hunt-global');
   addStyles(maybeHideAdventCalendarInMenu(), 'location-hud-events-great-winter-hunt');
-  onDialogShow('adventCalendarPopup', adventCalendarPopup);
   onDialogShow('winter_hunt_profile_tree_possible_gifts', giftingPopup);
   snowballShowdownHelper();
 };

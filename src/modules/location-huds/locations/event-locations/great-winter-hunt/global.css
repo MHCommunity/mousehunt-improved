@@ -2,32 +2,6 @@
   top: 45px;
 }
 
-.advent-calendar-spoilers .adventCalendarView-gift .adventCalendarView-gift-label,
-.advent-calendar-spoilers .adventCalendarView-gift .adventCalendarView-gift-image {
-  display: none;
-}
-
-.mousehuntActionButton.tiny.toggle-advent-calendar-spoilers {
-  position: absolute;
-  left: 20px;
-  font-size: 12px;
-}
-
-.adventCalendarView-content {
-  background: url(https://i.mouse.rip/calendar_bg.jpg);
-  background-position-x: -1px;
-  background-position-y: -1px;
-}
-
-.advent-calendar-spoilers .adventCalendarView-gift-image {
-  background: transparent !important;
-}
-
-.advent-calendar-spoilers .adventCalendarView-gift-label,
-.advent-calendar-spoilers .adventCalendarView-gift {
-  background: transparent;
-}
-
 .adventCalendarView-subtitle {
   padding: 10px;
   font-size: 12px;
