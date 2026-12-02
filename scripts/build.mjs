@@ -51,11 +51,18 @@ const buildZip = async (platform) => {
     throw err;
   });
 
+  // finalize() resolves before the file is flushed; the zips step exits right after, which cut off the Firefox zip.
+  const written = new Promise((resolve, reject) => {
+    output.on('close', resolve);
+    output.on('error', reject);
+  });
+
   archive.pipe(output);
 
   archive.directory(path.join(process.cwd(), `dist/${platform}/`), false);
 
   await archive.finalize();
+  await written;
 };
 
 const buildZips = async () => {
