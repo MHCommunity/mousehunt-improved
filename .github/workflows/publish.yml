@@ -2,6 +2,20 @@ name: Release New Version
 
 on:
   workflow_dispatch:
+    inputs:
+      target:
+        description: 'What to publish. Browser-only runs reuse the zips from the GitHub release, so nothing is rebuilt and Sentry is untouched.'
+        type: choice
+        default: chrome
+        options:
+          - chrome
+          - firefox
+          - chrome-and-firefox
+          - full-release
+      version:
+        description: 'Release version to publish for browser-only runs, like 0.107.0. Blank uses the latest release.'
+        type: string
+        required: false
   push:
     tags:
       - 'v*.*.*'
@@ -9,6 +23,7 @@ on:
 jobs:
   build:
     name: Build Extension
+    if: github.event_name == 'push' || inputs.target == 'full-release'
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.version.outputs.version }}
@@ -92,6 +107,56 @@ jobs:
             dist/mousehunt-improved.min.js
             dist/archive.zip
 
+  release-assets:
+    name: Fetch Release Zips
+    if: github.event_name == 'workflow_dispatch' && inputs.target != 'full-release'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Find release
+        id: release
+        run: |
+          if [ -n "$VERSION" ]; then
+            TAG="v${VERSION#v}"
+          else
+            TAG=$(gh release view -R "$GITHUB_REPOSITORY" --json tagName -q .tagName)
+          fi
+          echo "Using release $TAG"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+
+      - name: Checkout release tag
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ steps.release.outputs.tag }}
+
+      - name: Download release zips
+        run: |
+          # These are the zips built, Sentry-injected and released by the tag run.
+          if [ "$TARGET" != "firefox" ]; then
+            gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p 'mousehunt-improved-chrome.zip' -D dist
+          fi
+          if [ "$TARGET" != "chrome" ]; then
+            gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p 'mousehunt-improved-firefox.zip' -D dist
+            unzip -q dist/mousehunt-improved-firefox.zip -d dist/firefox
+            git archive --format zip --output dist/archive.zip HEAD
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.release.outputs.tag }}
+          TARGET: ${{ inputs.target }}
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: dist
+          if-no-files-found: error
+          path: |
+            dist/mousehunt-improved-chrome.zip
+            dist/mousehunt-improved-firefox.zip
+            dist/firefox
+            dist/archive.zip
 
   create-github-release:
     name: Create GitHub Release
@@ -126,7 +191,10 @@ jobs:
   chrome-upload:
     name: Upload Chrome Extension
     runs-on: ubuntu-latest
-    needs: build
+    needs: [build, release-assets]
+    if: >-
+      !cancelled() && !failure() &&
+      (github.event_name == 'push' || contains(fromJSON('["chrome","chrome-and-firefox","full-release"]'), inputs.target))
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
@@ -153,11 +221,14 @@ jobs:
           CLIENT_SECRET: ${{ secrets.CHROME_CLIENT_SECRET }}
           REFRESH_TOKEN: ${{ secrets.CHROME_REFRESH_TOKEN }}
           PUBLISHER_ID: ${{ secrets.CHROME_PUBLISHER_ID }}
-          
+
   firefox-upload:
     name: Upload Firefox Extension
     runs-on: ubuntu-latest
-    needs: build
+    needs: [build, release-assets]
+    if: >-
+      !cancelled() && !failure() &&
+      (github.event_name == 'push' || contains(fromJSON('["firefox","chrome-and-firefox","full-release"]'), inputs.target))
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
