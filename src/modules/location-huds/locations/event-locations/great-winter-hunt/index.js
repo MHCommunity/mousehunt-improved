@@ -1,4 +1,4 @@
-import { addHudStyles, addStyles, getCurrentLocation, getData, makeElement, makeMathButtons, onDialogShow, onEvent, onRequest, parseNumber } from '@utils';
+import { addHudStyles, addStyles, getCurrentLocation, getData, makeElement, makeMathButtons, makeMhButton, onDialogShow, onEvent, onRequest, parseNumber } from '@utils';
 
 import globalStyles from './global.css';
 import styles from './styles.css';
@@ -262,6 +262,89 @@ const getGolemCounts = () => {
   return golemCounts;
 };
 
+const adventCalendarImage = 'https://i.mouse.rip/calendar_bg.jpg?v=2026';
+
+let adventCalendarImageLoad;
+
+/**
+ * Load the unblurred calendar picture, so it's ready before the blurred days fade out.
+ *
+ * @return {Promise<boolean>} Whether the picture loaded.
+ */
+const loadAdventCalendarImage = () => {
+  adventCalendarImageLoad ??= new Promise((resolve) => {
+    const image = new Image();
+    image.addEventListener('load', () => resolve(true));
+    image.addEventListener('error', () => {
+      adventCalendarImageLoad = undefined;
+      resolve(false);
+    });
+    image.src = adventCalendarImage;
+  });
+
+  return adventCalendarImageLoad;
+};
+
+/**
+ * Get the day a calendar window is for.
+ *
+ * @param {Element} gift The calendar window.
+ *
+ * @return {number} The day of the month.
+ */
+const getAdventCalendarDay = (gift) => {
+  return Number(gift.className.match(/day_(\d+)/)?.[1] ?? 0);
+};
+
+/**
+ * Modify the advent calendar popup to allow for spoilers.
+ */
+const adventCalendarPopup = () => {
+  const suffix = document.querySelector('#overlayPopup .suffix');
+  if (!suffix) {
+    return;
+  }
+
+  const existingToggle = document.querySelector('.toggle-advent-calendar-spoilers');
+  if (existingToggle) {
+    return;
+  }
+
+  // A newly opened calendar starts blurred, and without the picture behind it while the game's own images load.
+  const popup = document.querySelector('#overlayPopup');
+  popup.classList.remove('advent-calendar-spoilers');
+  popup.style.removeProperty('--advent-calendar-image');
+
+  const toggleBtn = makeMhButton({
+    text: 'View unblurred calendar',
+    className: ['toggle-advent-calendar-spoilers'],
+    appendTo: suffix,
+  });
+
+  toggleBtn.setAttribute('data-enabled', 'false');
+  addHudListener(toggleBtn, 'click', async () => {
+    const show = !popup.classList.contains('advent-calendar-spoilers');
+    if (show) {
+      if (!(await loadAdventCalendarImage())) {
+        return;
+      }
+
+      popup.style.setProperty('--advent-calendar-image', `url(${adventCalendarImage})`);
+    }
+
+    // Fade the days that are still closed one after another, in date order.
+    const remaining = [...popup.querySelectorAll('.adventCalendarView-gift:not(.claimed)')];
+    remaining.sort((a, b) => getAdventCalendarDay(a) - getAdventCalendarDay(b));
+    remaining.forEach((gift, index) => {
+      gift.style.setProperty('--advent-calendar-fade-delay', `${index * 75}ms`);
+    });
+
+    popup.classList.toggle('advent-calendar-spoilers', show);
+    toggleBtn.setAttribute('data-enabled', String(show));
+    toggleBtn.querySelector('span').textContent = show ? 'Hide unblurred calendar' : 'View unblurred calendar';
+  });
+};
+
 /**
  * Hide the advent calendar in the menu after December.
  *
@@ -337,6 +420,7 @@ const giftingPopup = () => {
 const greatWinterHuntGlobal = () => {
   addStyles(globalStyles, 'location-hud-events-great-winter-hunt-global');
   addStyles(maybeHideAdventCalendarInMenu(), 'location-hud-events-great-winter-hunt');
+  onDialogShow('adventCalendarPopup', adventCalendarPopup);
   onDialogShow('winter_hunt_profile_tree_possible_gifts', giftingPopup);
   snowballShowdownHelper();
 };

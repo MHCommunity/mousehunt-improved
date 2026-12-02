@@ -2,6 +2,69 @@
   top: 45px;
 }
 
+.mousehuntActionButton.tiny.toggle-advent-calendar-spoilers {
+  position: absolute;
+  left: 20px;
+  font-size: 12px;
+}
+
+/* The unblurred picture sits behind each day, lined up with the slice the game shows once that day is opened. */
+.adventCalendarView-gift {
+  background-image: var(--advent-calendar-image, none);
+  background-repeat: no-repeat;
+  background-position: var(--advent-calendar-x, 0) var(--advent-calendar-y, 0);
+}
+
+/* The game cuts the picture into slices 167px wide and 111px tall, and shows them 166px apart. */
+.adventCalendarView-gift:nth-child(4n + 2) {
+  --advent-calendar-x: -167px;
+}
+
+.adventCalendarView-gift:nth-child(4n + 3) {
+  --advent-calendar-x: -334px;
+}
+
+.adventCalendarView-gift:nth-child(4n + 4) {
+  --advent-calendar-x: -501px;
+}
+
+.adventCalendarView-gift:nth-child(n + 5) {
+  --advent-calendar-y: -111px;
+}
+
+.adventCalendarView-gift:nth-child(n + 9) {
+  --advent-calendar-y: -222px;
+}
+
+.adventCalendarView-gift:nth-child(n + 13) {
+  --advent-calendar-y: -333px;
+}
+
+.adventCalendarView-gift:nth-child(n + 17) {
+  --advent-calendar-y: -444px;
+}
+
+.adventCalendarView-gift:nth-child(n + 21) {
+  --advent-calendar-y: -555px;
+}
+
+.adventCalendarView-gift-image,
+.adventCalendarView-gift-label {
+  transition:
+    opacity 0.8s ease-in-out var(--advent-calendar-fade-delay, 0s),
+    box-shadow 0.8s ease-in-out;
+}
+
+/* Opened days already show their part of the picture, so only the closed ones fade out. */
+.advent-calendar-spoilers .adventCalendarView-gift:not(.claimed) .adventCalendarView-gift-image,
+.advent-calendar-spoilers .adventCalendarView-gift-label {
+  opacity: 0;
+}
+
+.advent-calendar-spoilers .adventCalendarView-gift-image {
+  box-shadow: none;
+}
+
 .adventCalendarView-subtitle {
   padding: 10px;
   font-size: 12px;
@@ -11,6 +74,19 @@
 
 .adventCalendarView-gift.canClaim {
   filter: brightness(1.5);
+  transition: filter 0.8s ease-in-out var(--advent-calendar-fade-delay, 0s);
+}
+
+.advent-calendar-spoilers .adventCalendarView-gift.canClaim {
+  filter: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .adventCalendarView-gift.canClaim,
+  .adventCalendarView-gift-image,
+  .adventCalendarView-gift-label {
+    transition: none;
+  }
 }
 
 .adventCalendarView-gift-rewardContainer {

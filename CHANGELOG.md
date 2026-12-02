@@ -1,5 +1,10 @@
 # Changelog
 
+## Version 0.107.1
+
+- Location HUDs - Great Winter Hunt: Added the "View unblurred calendar" button back to the advent calendar, with this year's picture
+- Location HUDs - Great Winter Hunt: The unblurred advent calendar now lines up with the days already opened, and the remaining days fade out one after another
+
 ## Version 0.107.0
 
 - Location HUDs - Great Winter Hunt: Added a Snowball Showdown solver. "Show solver" above the board shades each tile by its chance of a hit and shows the best throw, and "Show all percentages" puts the number on every tile. It starts on for hunters using the Snowball Showdown Helper userscript, and replaces that script's markers
