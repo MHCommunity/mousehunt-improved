@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import packageJson from '../../package.json' with { type: 'json' };
+import { checkZip } from '../check-zips.mjs';
 
 const root = path.resolve(import.meta.dir, '../..');
 process.chdir(root);
@@ -23,6 +24,12 @@ describe('build:quick', () => {
     const build = Bun.spawnSync(['bun', 'run', 'build:quick'], { stdout: 'pipe', stderr: 'pipe' });
     if (0 !== build.exitCode) {
       throw new Error(`build:quick failed:\n${build.stdout.toString()}\n${build.stderr.toString()}`);
+    }
+
+    // Re-zip the way the release does, since that path exits as soon as it's done.
+    const zips = Bun.spawnSync(['bun', 'run', 'build:zips'], { stdout: 'pipe', stderr: 'pipe' });
+    if (0 !== zips.exitCode) {
+      throw new Error(`build:zips failed:\n${zips.stdout.toString()}\n${zips.stderr.toString()}`);
     }
   }, 120_000);
 
@@ -56,8 +63,8 @@ describe('build:quick', () => {
         expect(readDist(`${platform}/main.js`)).toContain('Sentry.init');
       });
 
-      test('zip was built', () => {
-        expect(fs.statSync(`dist/mousehunt-improved-${platform}.zip`).size).toBeGreaterThan(0);
+      test('zip is complete and has the package version', () => {
+        expect(checkZip(platform, version)).toEqual([]);
       });
     });
   }
