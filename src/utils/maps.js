@@ -6,6 +6,7 @@ import { getCurrentLocation } from './location-current';
 import { getGlobal } from './global';
 import { getSetting } from './settings';
 import { makeElement } from './elements';
+import { snapGuaranteedDrop } from './shared/loot';
 
 /**
  * Helper function to get the mapper object from the global object.
@@ -728,6 +729,7 @@ const fetchItemDropRates = async (id) => {
 
   return rows
     .filter((row) => row.drop_likelihood > 0 && 'Fusion Fondue' !== row.cheese_name)
+    .map((row) => ({ ...row, drop_likelihood: snapGuaranteedDrop(row.drop_likelihood) }))
     .map((row) => ({
       location: row.location,
       stage: '-' === row.mhct_stage ? null : row.mhct_stage,

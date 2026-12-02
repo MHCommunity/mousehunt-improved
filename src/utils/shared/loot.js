@@ -23,16 +23,29 @@ const ignoredItemIds = new Set([
  */
 const isIgnoredLootItem = (itemId) => ignoredItemIds.has(Number(itemId));
 
+// MHCT is missing the loot on a few catches in every ten thousand, so a guaranteed drop comes
+// back as 99.9-something. Matches the cutoff the MHCT rates use.
+const guaranteedDropLikelihood = 99.9;
+
+/**
+ * Treat a drop likelihood that's only short of 100 by MHCT's missing loot as guaranteed.
+ *
+ * @param {number} likelihood The drop likelihood, as a percentage.
+ *
+ * @return {number} The likelihood, or 100 when it's a guaranteed drop.
+ */
+const snapGuaranteedDrop = (likelihood) => (likelihood >= guaranteedDropLikelihood ? 100 : likelihood);
+
 const inflightRequests = new Map();
 
 /**
- * Get loot rows from the api, cached.
+ * Get loot rows from the api as it sent them, cached.
  *
  * @param {string} path The api path: `mouse-loot/<id>`, `item-droppers/<id>` or `item-drop-rates/<id>`.
  *
  * @return {Promise<Array>} The rows, empty when there aren't any.
  */
-const getLootRows = async (path) => {
+const fetchLootRows = async (path) => {
   // v2: the api filters charm and aura loot itself, so rows cached before that are stale.
   const cacheKey = `loot-v2-${path}`;
   const cached = await cacheGet(cacheKey);
@@ -53,6 +66,18 @@ const getLootRows = async (path) => {
   }
 
   return inflightRequests.get(path);
+};
+
+/**
+ * Get loot rows from the api, with guaranteed drops at 100%.
+ *
+ * @param {string} path The api path: `mouse-loot/<id>`, `item-droppers/<id>` or `item-drop-rates/<id>`.
+ *
+ * @return {Promise<Array>} The rows, empty when there aren't any.
+ */
+const getLootRows = async (path) => {
+  const rows = await fetchLootRows(path);
+  return rows.map((row) => ({ ...row, drop_likelihood: snapGuaranteedDrop(row.drop_likelihood) }));
 };
 
 /**
@@ -260,4 +285,4 @@ const getItemDroppers = async (item) => {
  */
 const getItemDropRates = async (itemId) => (isIgnoredLootItem(itemId) ? [] : getLootRows(`item-drop-rates/${itemId}`));
 
-export { getItemDropRates, getItemDroppers, isIgnoredLootItem, makeItemDroppersSection, makeMouseLootSection };
+export { getItemDropRates, getItemDroppers, isIgnoredLootItem, makeItemDroppersSection, makeMouseLootSection, snapGuaranteedDrop };
