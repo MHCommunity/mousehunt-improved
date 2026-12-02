@@ -32,7 +32,26 @@ if (fs.existsSync(summaryPath)) {
       problems.push(`${summaryPath} says version ${summary.version}`);
     }
 
-    const items = (summary.details || []).flatMap((detail) => detail.items || []);
+    // The update notification renders these as-is, so a wrong shape breaks it for players.
+    if ('string' !== typeof summary.summary) {
+      problems.push(`${summaryPath} needs a "summary" string (it can be empty)`);
+    }
+
+    if (Array.isArray(summary.details)) {
+      for (const [index, detail] of summary.details.entries()) {
+        if (undefined !== detail?.title && 'string' !== typeof detail.title) {
+          problems.push(`${summaryPath} details[${index}].title must be a string`);
+        }
+
+        if (!Array.isArray(detail?.items) || detail.items.some((item) => 'string' !== typeof item || !item.trim())) {
+          problems.push(`${summaryPath} details[${index}].items must be a list of non-empty strings`);
+        }
+      }
+    } else {
+      problems.push(`${summaryPath} needs a "details" list`);
+    }
+
+    const items = Array.isArray(summary.details) ? summary.details.flatMap((detail) => detail?.items || []) : [];
     if (!summary.summary && 0 === items.length) {
       problems.push(`${summaryPath} has no summary or items`);
     }
