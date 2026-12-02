@@ -20,6 +20,9 @@ bun run lint || exit 1
 # Exit if tests fail.
 bun run test || exit 1
 
+# Exit if the changelog or update summary is missing.
+bun run scripts/check-release.mjs || exit 1
+
 # Tag the version, the publish workflow will handle the actual release.
 version=$(bun run get-version)
 git tag -a "v$version" -m "Release v$version" --force || exit 1
