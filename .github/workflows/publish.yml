@@ -20,10 +20,13 @@ on:
     tags:
       - 'v*.*.*'
 
-# One release run at a time, so a manual retry can't race the tag run.
+# One release run at a time, so a manual retry can't race the tag run and two
+# releases can't push to userscript-build together. queue: max lets pending
+# runs wait their turn instead of GitHub cancelling all but the newest.
 concurrency:
   group: ${{ github.workflow }}
   cancel-in-progress: false
+  queue: max
 
 jobs:
   build:
@@ -191,9 +194,15 @@ jobs:
           # Create a GitHub release with the version and changelog.
           VERSION_TAG="v$VERSION"
 
-          if gh release view "$VERSION_TAG" > /dev/null 2>&1; then
-            echo "Release $VERSION_TAG already exists, skipping."
-            exit 0
+          # A retry can skip a finished release, but not a draft left by a failed upload.
+          if gh release view "$VERSION_TAG" --json isDraft,assets,url > release.json 2>/dev/null; then
+            # A failed upload can leave an empty "starter" asset with the right name.
+            if jq -e '(.isDraft | not) and ((["mousehunt-improved-chrome.zip", "mousehunt-improved-firefox.zip", "mousehunt-improved.user.js"] - [.assets[] | select(.state == "uploaded" and .size > 0) | .name]) == [])' release.json > /dev/null; then
+              echo "Release $VERSION_TAG already exists with all its files, skipping."
+              exit 0
+            fi
+            echo "::error::Release $VERSION_TAG exists but is a draft or is missing files. Delete it at $(jq -r .url release.json), then re-run this job."
+            exit 1
           fi
 
           gh release create "$VERSION_TAG" \
@@ -276,10 +285,14 @@ jobs:
           status=${PIPESTATUS[0]}
           set -e
 
-          # A retry after a successful upload isn't a failure.
+          # A retry after a successful upload isn't a failure, but web-ext
+          # attaches the source code after creating the version, so a failed
+          # earlier run can leave it missing. Check it, and attach it if needed.
           if [ "$status" -ne 0 ] && grep -q 'Version .* already exists' sign.log; then
-            echo "This version is already on AMO, skipping."
-            exit 0
+            echo "This version is already on AMO, checking its source code."
+            VERSION=$(jq -r .version dist/firefox/manifest.json)
+            bun run scripts/check-amo-source.mjs "$VERSION" dist/archive.zip
+            exit $?
           fi
           exit "$status"
         env:
