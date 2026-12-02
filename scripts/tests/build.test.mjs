@@ -20,13 +20,24 @@ const { version } = packageJson;
 const readDist = (file) => fs.readFileSync(path.join('dist', file), 'utf8');
 
 describe('build:quick', () => {
+  const buildZipProblems = {};
+
   beforeAll(() => {
+    // Clear zips from earlier runs so a build that stops making them can't pass on old ones.
+    for (const platform of ['chrome', 'firefox']) {
+      fs.rmSync(path.join('dist', `mousehunt-improved-${platform}.zip`), { force: true });
+    }
+
     const build = Bun.spawnSync(['bun', 'run', 'build:quick'], { stdout: 'pipe', stderr: 'pipe' });
     if (0 !== build.exitCode) {
       throw new Error(`build:quick failed:\n${build.stdout.toString()}\n${build.stderr.toString()}`);
     }
 
-    // Re-zip the way the release does, since that path exits as soon as it's done.
+    // Check the build's own zips, then re-zip the way the release does, since that path exits as soon as it's done.
+    for (const platform of ['chrome', 'firefox']) {
+      buildZipProblems[platform] = checkZip(platform, version);
+    }
+
     const zips = Bun.spawnSync(['bun', 'run', 'build:zips'], { stdout: 'pipe', stderr: 'pipe' });
     if (0 !== zips.exitCode) {
       throw new Error(`build:zips failed:\n${zips.stdout.toString()}\n${zips.stderr.toString()}`);
@@ -63,7 +74,11 @@ describe('build:quick', () => {
         expect(readDist(`${platform}/main.js`)).toContain('Sentry.init');
       });
 
-      test('zip is complete and has the package version', () => {
+      test('build zip is complete and has the package version', () => {
+        expect(buildZipProblems[platform]).toEqual([]);
+      });
+
+      test('release zip is complete and has the package version', () => {
         expect(checkZip(platform, version)).toEqual([]);
       });
     });
