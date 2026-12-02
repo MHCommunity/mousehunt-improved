@@ -512,6 +512,34 @@ const getArEl = async (id, type = 'mouse') => {
     arType = 'highest';
   }
 
+  return makeArEl(ar, arType, type);
+};
+
+/**
+ * Get the attraction rate element for a mouse or item at one location, falling back to its
+ * usual rate when there's none on record there.
+ *
+ * @param {string} id            ID to get the attraction rate for, either mouse or item ID.
+ * @param {string} type          Type of attraction rate to get, either 'mouse' or 'item'.
+ * @param {string} environmentId The location's environment ID.
+ *
+ * @return {Promise<HTMLElement>} Attraction rate element.
+ */
+const getArElForLocation = async (id, type, environmentId) => {
+  const ar = await getArForLocation(id, type, environmentId);
+  return ar ? makeArEl(ar, 'location', type) : getArEl(id, type);
+};
+
+/**
+ * Make the attraction rate element.
+ *
+ * @param {string} ar     The rate, as a percentage like `12.50`.
+ * @param {string} arType Where the rate is from, `location` or `highest`.
+ * @param {string} type   Type of attraction rate, either 'mouse' or 'item'.
+ *
+ * @return {HTMLElement} Attraction rate element.
+ */
+const makeArEl = (ar, arType, type) => {
   let arDifficulty = 'easy';
   if (ar >= 99) {
     arDifficulty = 'guaranteed';
@@ -561,118 +589,162 @@ const getHighestArText = async (id, type = 'mouse') => {
 const inflightArRequests = new Map();
 
 /**
- * Get the MHCT filter to use for attraction rates. Halloween maps use the last Halloween event's
- * data, since MHCT's all-time rates leave out the Halloween mice.
+ * Fetch JSON from the api, retrying once.
  *
- * @return {string} The filter, or an empty string for all time.
+ * @param {string} path The api path.
+ *
+ * @return {Promise<any>} The response, or null when it failed.
  */
-const getMhctFilter = () => {
-  const mapType = mapData()?.map_type || '';
-  return mapType.toLowerCase().includes('halloween') ? 'hlwn_25' : '';
+const fetchApiJson = async (path) => {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const response = await fetch(`https://api.mouse.rip/${path}`, { headers: getHeaders(), signal: AbortSignal.timeout(10000) });
+      return response.ok ? await response.json() : null;
+    } catch (error) {
+      console.error(`Error fetching ${path}:`, error); // eslint-disable-line no-console
+      await new Promise((resolve) => setTimeout(resolve, 500));
+    }
+  }
+
+  return null;
 };
 
 /**
- * Fetch the attraction rates for the given mouse or item from the API and cache them.
+ * Get a mouse's type from its ID or type.
  *
- * @param {string} id       ID to fetch the attraction rates for, either mouse or item ID.
- * @param {string} type     Type of attraction rate to fetch, either 'mouse' or 'item'.
- * @param {string} cacheKey Cache key to store the rates under.
- * @param {string} [filter] MHCT filter to use, e.g. 'hlwn_25', or empty for all time.
+ * @param {number|string} id The mouse ID or type.
  *
- * @return {Array} Array of attraction rates, empty if none were found.
+ * @return {Promise<string>} The type, or the ID as given when it's unknown.
  */
-const fetchArForMouse = async (id, type, cacheKey, filter = '') => {
-  let mhctJson = [];
+const getMouseType = async (id) => {
+  if (!/^\d+$/.test(`${id}`)) {
+    return `${id}`;
+  }
 
+  const mice = await getData('mice');
+  return (Array.isArray(mice) ? mice : []).find((mouse) => `${mouse.id}` === `${id}`)?.type || `${id}`;
+};
+
+/**
+ * Drop the " Cheese" the api's names end with ("Gouda Cheese"), as MHCT's names and the rate tables do.
+ *
+ * @param {string} name The cheese name.
+ *
+ * @return {string} The shorter name.
+ */
+const shortCheeseName = (name) => `${name || ''}`.replace(/ Cheese$/, '');
+
+/**
+ * Get a mouse's attraction rates from the api's attraction data (MHCT's last year and MH-Tools),
+ * as rows of location, stage, cheese and rate. Rows with a charm are only kept for mice that need
+ * one, so a charm's boost doesn't pass for the mouse's usual rate.
+ *
+ * @param {number|string} id The mouse ID or type.
+ *
+ * @return {Promise<Array>} The rows, best first.
+ */
+const fetchMouseAttraction = async (id) => {
+  const populations = await fetchApiJson(`attraction?mouse=${encodeURIComponent(await getMouseType(id))}`);
+  if (!Array.isArray(populations)) {
+    return [];
+  }
+
+  const withoutCharm = populations.filter((population) => '-' === population.charm);
+  return (withoutCharm.length ? withoutCharm : populations)
+    .map((population) => ({
+      location: population.location_name,
+      environment: population.location,
+      stage: '-' === population.stage ? null : population.stage,
+      // A mouse that needs a charm shows it with the cheese, where every view already looks.
+      cheese: '-' === population.charm ? shortCheeseName(population.cheese_name) : `${shortCheeseName(population.cheese_name)} + ${population.charm_name}`,
+      charm: '-' === population.charm ? null : population.charm_name,
+      rate: Math.min(10000, Math.round(population.rate * 100)),
+      total_hunts: population.sample_size,
+    }))
+    .filter((row) => row.rate > 0)
+    .sort((a, b) => b.rate - a.rate);
+};
+
+/**
+ * Get an item's drop rates from the api's item drop rates (MHCT's last two years), as rows of
+ * location, stage, cheese and rate. Charm and aura loot any mouse can drop has none.
+ *
+ * @param {number|string} id The item ID or type.
+ *
+ * @return {Promise<Array>} The rows, best first.
+ */
+const fetchItemDropRates = async (id) => {
+  const rows = await fetchApiJson(`item-drop-rates/${encodeURIComponent(id)}`);
+  if (!Array.isArray(rows)) {
+    return [];
+  }
+
+  return rows
+    .filter((row) => row.drop_likelihood > 0 && 'Fusion Fondue' !== row.cheese_name)
+    .map((row) => ({
+      location: row.location,
+      stage: '-' === row.mhct_stage ? null : row.mhct_stage,
+      cheese: shortCheeseName(row.cheese_name),
+      drop_pct: row.drop_likelihood,
+      rate: Math.min(10000, Math.round(row.drop_likelihood * 100)),
+      total_catches: row.catches,
+    }));
+};
+
+/**
+ * Fetch MHCT's own rates for a mouse or item, through the api.
+ *
+ * @param {string} id     ID to fetch the rates for, either mouse or item ID.
+ * @param {string} type   Type of rate to fetch, either 'mouse' or 'item'.
+ * @param {string} filter MHCT time filter, e.g. 'hlwn_26', or empty for all time.
+ *
+ * @return {Promise<Array>} The rates, empty if none were found.
+ */
+const fetchMhctRates = async (id, type, filter = '') => {
   const isItem = 'item' === type;
-  const mhctPath = isItem ? 'mhct-item' : 'mhct';
+  const rows = await fetchApiJson(`${isItem ? 'mhct-item' : 'mhct'}/${id}${filter ? `-${filter}` : ''}`);
+  if (!Array.isArray(rows)) {
+    return [];
+  }
 
-  let mhctData = [];
+  return rows
+    .filter((rate) => !isItem || (rate.drop_pct > 0 && 'Fusion Fondue' !== rate.cheese && rate.total_catches >= 50))
+    .map((rate) => (isItem ? { ...rate, rate: Number.parseInt(rate.drop_pct * 100) } : rate))
+    .map((rate) => ({ ...rate, rate: rate.rate >= 9990 ? 10000 : rate.rate }))
+    .filter((rate) => rate.rate > 0);
+};
 
-  const url = `https://api.mouse.rip/${mhctPath}/${id}${filter ? `-${filter}` : ''}`;
-
+/**
+ * Fetch the rates for a mouse or item and cache them.
+ *
+ * @param {string} id       ID to fetch the rates for, either mouse or item ID.
+ * @param {string} type     Type of rate to fetch, either 'mouse' or 'item'.
+ * @param {string} cacheKey Cache key to store the rates under.
+ *
+ * @return {Promise<Array>} The rates, empty if none were found.
+ */
+const fetchArForMouse = async (id, type, cacheKey) => {
   // No sense in fetching the data for the m400 mouse.
   // eslint-disable-next-line eqeqeq
-  if (!isItem && (id === 'm400' || id == 547)) {
+  if ('item' !== type && (id === 'm400' || id == 547)) {
     return [];
   }
 
-  try {
-    mhctData = await fetch(url, { headers: getHeaders(), signal: AbortSignal.timeout(10000) });
-  } catch (error) {
-    console.error('Error fetching MHCT data:', error); // eslint-disable-line no-console
-    await new Promise((resolve) => setTimeout(resolve, 500));
-
-    try {
-      mhctData = await fetch(url, { headers: getHeaders(), signal: AbortSignal.timeout(10000) });
-    } catch (errorRetry) {
-      console.error('Error fetching MHCT data:', errorRetry); // eslint-disable-line no-console
-      return [];
-    }
+  // A mouse missing from the last year's data (one that's been retired, say) can still have MHCT's all-time rates.
+  let rates = 'item' === type ? await fetchItemDropRates(id) : await fetchMouseAttraction(id);
+  if (!rates.length && 'item' !== type) {
+    rates = await fetchMhctRates(id, type);
   }
 
-  if (!mhctData.ok) {
-    return [];
+  if (rates.length) {
+    await cacheSet(cacheKey, rates);
   }
 
-  mhctJson = await mhctData.json();
-
-  // The Halloween filter only has data for Halloween mice and items, so fall back to all time for anything else.
-  if (filter && (!mhctJson || mhctJson.length === 0)) {
-    return fetchArForMouse(id, type, cacheKey);
-  }
-
-  if (!mhctJson || mhctJson.length === 0) {
-    return [];
-  }
-
-  if (isItem) {
-    mhctJson = mhctJson.filter((rate) => {
-      return (
-        rate.drop_pct > 0 && // No zero drop rates.
-        rate.cheese !== 'Fusion Fondue' && // Exclude Fusion Fondue cheese.
-        rate.total_catches >= 50 // Exclude items with less than 50 catches.
-      );
-    });
-
-    // change the 'drop_ct' to 'rate'
-    for (const rate of mhctJson) {
-      // convert from a '13.53' to 1353
-      rate.rate = Number.parseInt(rate.drop_pct * 100);
-      delete rate.drop_ct;
-
-      // if its 9999, then set it to 10000
-      if (rate.rate >= 9990) {
-        rate.rate = 10000;
-      }
-    }
-  }
-
-  if (mhctJson.error) {
-    return [];
-  }
-
-  // if any of the rates are 0, then remove them
-  // if any of the rates are 9999 then set them to 100
-  mhctJson = mhctJson.filter((rate) => {
-    if (rate.rate === 0) {
-      return false;
-    }
-
-    if (rate.rate === 9999) {
-      rate.rate = 10000;
-    }
-
-    return true;
-  });
-
-  await cacheSet(cacheKey, mhctJson);
-
-  return mhctJson;
+  return rates;
 };
 
 /**
- * Get the attraction rate for the given mouse or item.
+ * Get the attraction rates for a mouse, or the drop rates for an item, best first.
  *
  * @param {string}  id                ID to get the attraction rate for, either mouse or item ID.
  * @param {string}  type              Type of attraction rate to get, either 'mouse' or 'item'.
@@ -682,25 +754,56 @@ const fetchArForMouse = async (id, type, cacheKey, filter = '') => {
  * @return {Array|boolean} Array of attraction rates or false if not found.
  */
 const getArForMouse = async (id, type = 'mouse', options = {}) => {
-  const filter = getMhctFilter();
-  const cacheKey = `${type}-${id}${filter ? `-${filter}` : ''}`;
+  // v2: the api's own attraction and drop rate data, rather than MHCT's.
+  return getCachedRates(`ar-v2-${type}-${id}`, options, (cacheKey) => fetchArForMouse(id, type, cacheKey));
+};
 
-  const cachedAr = await cacheGet(cacheKey);
-  if (cachedAr) {
-    return cachedAr;
+/**
+ * Get MHCT's own all-time rates for a mouse or item, for when they need to match MHCT's location
+ * and stage names exactly.
+ *
+ * @param {string}  id                ID to get the rates for, either mouse or item ID.
+ * @param {string}  type              Type of rate to get, either 'mouse' or 'item'.
+ * @param {Object}  options           Options.
+ * @param {boolean} options.cacheOnly Only return cached rates, don't fetch missing ones.
+ *
+ * @return {Array|boolean} Array of rates or false if not found.
+ */
+const getMhctArForMouse = async (id, type = 'mouse', options = {}) => {
+  return getCachedRates(`${type}-${id}`, options, async (cacheKey) => {
+    const rates = await fetchMhctRates(id, type);
+    if (rates.length) {
+      await cacheSet(cacheKey, rates);
+    }
+
+    return rates;
+  });
+};
+
+/**
+ * Get cached rates, or fetch them once however many callers ask at the same time.
+ *
+ * @param {string}   cacheKey          The cache key.
+ * @param {Object}   options           Options.
+ * @param {boolean}  options.cacheOnly Only return cached rates, don't fetch missing ones.
+ * @param {Function} fetchRates        Fetches and caches the rates, given the cache key.
+ *
+ * @return {Promise<Array|boolean>} The rates, or false when only the cache was asked and it's empty.
+ */
+const getCachedRates = async (cacheKey, options, fetchRates) => {
+  const cached = await cacheGet(cacheKey);
+  if (cached) {
+    return cached;
   }
 
   if (options.cacheOnly) {
     return false;
   }
 
-  // Share a single request when multiple callers ask for the same mouse at once.
   if (!inflightArRequests.has(cacheKey)) {
     inflightArRequests.set(
       cacheKey,
-      fetchArForMouse(id, type, cacheKey, filter).finally(() => {
-        inflightArRequests.delete(cacheKey);
-      })
+      fetchRates(cacheKey).finally(() => inflightArRequests.delete(cacheKey))
     );
   }
 
@@ -774,27 +877,16 @@ const getHighestArForMouse = async (id, type = 'mouse', options = {}) => {
  * @return {Array} Location objects, empty if none were found.
  */
 const getLocationsForMouse = async (mouse, type = 'mouse') => {
-  const environments = await getData('environments');
-  const rates = await getArForMouse(mouse, type);
+  const [environments, rates] = await Promise.all([getRateEnvironments(), getArForMouse(mouse, type)]);
 
   if (!rates || rates.length === 0) {
     return [];
   }
 
-  const twistedMap = {
-    'Twisted Garden': 'Living Garden',
-    'Sand Crypts': 'Sand Dunes',
-    'Cursed City': 'Lost City',
-  };
-
   const locations = new Map();
   for (const rate of rates) {
     const originalName = rate.location;
-    const lookupName = twistedMap[originalName] || originalName;
-
-    const environment = environments.find((env) => {
-      return env.name === lookupName;
-    });
+    const environment = getEnvironmentForRate(rate, environments);
 
     if (environment && !locations.has(environment.id)) {
       // Return a copy with the original (e.g. twisted) name, so we don't
@@ -804,6 +896,62 @@ const getLocationsForMouse = async (mouse, type = 'mouse') => {
   }
 
   return [...locations.values()];
+};
+
+/**
+ * Get every environment a rate can be recorded in, event locations included.
+ *
+ * @return {Promise<Array>} The environments.
+ */
+const getRateEnvironments = async () => {
+  const [environments, events] = await Promise.all([getData('environments'), getData('environments-events')]);
+  return [...(Array.isArray(environments) ? environments : []), ...(Array.isArray(events) ? events : [])];
+};
+
+// MHCT logs these areas under their own names, but they're part of one location in the game.
+const rateLocationAliases = {
+  'Twisted Garden': 'Living Garden',
+  'Sand Crypts': 'Sand Dunes',
+  'Cursed City': 'Lost City',
+};
+
+/**
+ * Get the environment an attraction or drop rate was recorded in.
+ *
+ * @param {Object} rate         The rate.
+ * @param {Array}  environments The environments.
+ *
+ * @return {Object|undefined} The environment, if there is one.
+ */
+const getEnvironmentForRate = (rate, environments) => {
+  if (rate.environment) {
+    return (environments || []).find((env) => env.id === rate.environment);
+  }
+
+  const name = rateLocationAliases[rate.location] || rate.location;
+  return (environments || []).find((env) => env.name === name);
+};
+
+/**
+ * Get the best attraction or drop rate for a mouse or item at one location.
+ *
+ * @param {string} id            ID to get the rate for, either mouse or item ID.
+ * @param {string} type          Type of rate to get, either 'mouse' or 'item'.
+ * @param {string} environmentId The location's environment ID.
+ *
+ * @return {Promise<string|boolean>} The rate as a percentage like `12.50`, or false without one there.
+ */
+const getArForLocation = async (id, type, environmentId) => {
+  const [environments, rates] = await Promise.all([getRateEnvironments(), getArForMouse(id, type)]);
+  if (!Array.isArray(rates)) {
+    return false;
+  }
+
+  const best = rates.reduce((highest, rate) => {
+    return getEnvironmentForRate(rate, environments)?.id === environmentId && rate.rate > highest ? rate.rate : highest;
+  }, 0);
+
+  return best ? (best / 100).toFixed(2) : false;
 };
 
 /**
@@ -862,7 +1010,10 @@ export {
   addMHCTData,
   showTravelConfirmation,
   getArEl,
+  getArElForLocation,
+  getArForLocation,
   getArForMouse,
+  getMhctArForMouse,
   getHighestArForMouse,
   getLastMaptain,
   setLastMaptain,

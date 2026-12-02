@@ -6,8 +6,10 @@ const maxRows = 10;
 
 // The api's loot already leaves out charm and aura loot any mouse can drop (Party, Chrome,
 // Snowball and Wealth charms, Ful'Mina's Gift, Scavenger Hunt Hints) but keeps it for the mice
-// that really drop it, so only these, which drop inconsistently, are left out here.
+// that really drop it, so only these are left out here: clues drop from any mouse on a map, and
+// the others drop inconsistently.
 const ignoredItemIds = new Set([
+  925, // Treasure Map Clue.
   1980, // King's Prize Key.
   2541, // Royal Loot Crate.
 ]);

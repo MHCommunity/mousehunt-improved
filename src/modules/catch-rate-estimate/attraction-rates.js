@@ -1,4 +1,4 @@
-import { cacheGet, cacheSet, debuglog, fetchMouseRip, getArForMouse, getData, getFlag } from '@utils';
+import { cacheGet, cacheSet, debuglog, fetchMouseRip, getData, getFlag, getMhctArForMouse } from '@utils';
 
 import { getStage } from '@utils/shared/stages';
 
@@ -138,7 +138,8 @@ const getLiveRates = async (mice, stage) => {
 
   await Promise.all(
     mice.map(async (mouse) => {
-      const mouseRates = await getArForMouse(mouse.type, 'mouse');
+      // MHCT's own rates, since the stages and locations below use MHCT's names.
+      const mouseRates = await getMhctArForMouse(mouse.type, 'mouse');
       if (!Array.isArray(mouseRates)) {
         return;
       }

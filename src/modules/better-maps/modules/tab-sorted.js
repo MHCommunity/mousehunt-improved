@@ -1,4 +1,17 @@
-import { getArEl, getData, getHighestArForMouse, getLocationsForMouse, getMapData, make, makeCollapsible, makeElement, mapData, mapModel, showTravelConfirmation } from '@utils';
+import {
+  getArEl,
+  getArElForLocation,
+  getData,
+  getHighestArForMouse,
+  getLocationsForMouse,
+  getMapData,
+  make,
+  makeCollapsible,
+  makeElement,
+  mapData,
+  mapModel,
+  showTravelConfirmation,
+} from '@utils';
 
 import { addArToggle, removeArToggle } from './toggle-ar';
 import { getMapScope } from '../utils';
@@ -574,18 +587,25 @@ const makeScavengerSortedPage = async (isNormal, target, allMice = [], initialSo
           miceByLocation[location.id] = [];
         }
 
-        if (0 === index) {
-          miceByLocation[location.id].push(mouse);
-          continue;
+        // The mouse is in multiple locations, so make a copy for each extra one.
+        let mouseEl = mouse;
+        if (0 !== index) {
+          const mouseData = mouseDataByType.get(mouseType);
+          if (!mouseData) {
+            continue;
+          }
+
+          mouseEl = await makeMouseDiv(mouseData, type);
+          mouseEl.classList.add('mouse-container-duplicate');
         }
 
-        // The mouse is in multiple locations, so make a copy for each extra one.
-        const mouseData = mouseDataByType.get(mouseType);
-        if (mouseData) {
-          const duplicate = await makeMouseDiv(mouseData, type);
-          duplicate.classList.add('mouse-container-duplicate');
-          miceByLocation[location.id].push(duplicate);
+        // Each copy shows its rate at that location, not its best one anywhere.
+        if ('other' !== location.id) {
+          const arEl = await getArElForLocation(mouseType, type, location.id);
+          mouseEl.querySelector('.mh-ui-ar')?.replaceWith(arEl);
         }
+
+        miceByLocation[location.id].push(mouseEl);
       }
     }
 
