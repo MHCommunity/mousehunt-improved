@@ -20,6 +20,11 @@ on:
     tags:
       - 'v*.*.*'
 
+# One release run at a time, so a manual retry can't race the tag run.
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
 jobs:
   build:
     name: Build Extension
@@ -37,6 +42,11 @@ jobs:
 
       - name: Install dependencies
         run: bun install
+
+      - name: Check release
+        run: bun run scripts/check-release.mjs "$TAG"
+        env:
+          TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
 
       - name: Get version
         id: version
@@ -63,6 +73,9 @@ jobs:
           bun run build:extension:chrome --release
           bun run build:extension:firefox --release
           bun run build:userscript
+
+      - name: Lint Firefox extension
+        run: bun run web-ext lint --source-dir dist/firefox --self-hosted=false
 
       - name: Inject Sentry
         run: |
@@ -94,6 +107,7 @@ jobs:
         run: |
           bun run scripts/build.mjs archive
           bun run scripts/build.mjs zips
+          bun run scripts/check-zips.mjs
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v7
@@ -177,6 +191,11 @@ jobs:
           # Create a GitHub release with the version and changelog.
           VERSION_TAG="v$VERSION"
 
+          if gh release view "$VERSION_TAG" > /dev/null 2>&1; then
+            echo "Release $VERSION_TAG already exists, skipping."
+            exit 0
+          fi
+
           gh release create "$VERSION_TAG" \
             dist/mousehunt-improved-chrome.zip \
             dist/mousehunt-improved-firefox.zip \
@@ -247,12 +266,22 @@ jobs:
 
       - name: Upload Firefox Extension
         run: |
+          set +e
           bun run web-ext sign \
             --source-dir dist/firefox \
             --upload-source-code dist/archive.zip \
             --api-key "$FIREFOX_API_KEY" \
             --api-secret "$FIREFOX_API_SECRET" \
-            --channel "listed"
+            --channel "listed" 2>&1 | tee sign.log
+          status=${PIPESTATUS[0]}
+          set -e
+
+          # A retry after a successful upload isn't a failure.
+          if [ "$status" -ne 0 ] && grep -q 'Version .* already exists' sign.log; then
+            echo "This version is already on AMO, skipping."
+            exit 0
+          fi
+          exit "$status"
         env:
           FIREFOX_API_KEY: ${{ secrets.FIREFOX_API_KEY }}
           FIREFOX_API_SECRET: ${{ secrets.FIREFOX_API_SECRET }}

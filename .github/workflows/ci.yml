@@ -26,3 +26,6 @@ jobs:
     - run: bun install
     - run: bun run build
     - run: bun run test
+    - name: Lint Firefox extension
+      if: matrix.os == 'ubuntu-latest'
+      run: bun run web-ext lint --source-dir dist/firefox --self-hosted=false
