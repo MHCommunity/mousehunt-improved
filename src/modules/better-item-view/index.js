@@ -222,7 +222,7 @@ const showDropRates = async (itemId, itemView) => {
     setup.title = setup.textContent;
     itemArWrapper.append(setup);
 
-    makeElement('div', 'rate', `${row.drop_likelihood}%`, itemArWrapper);
+    makeElement('div', 'rate', '', itemArWrapper).textContent = `${row.drop_likelihood}%`;
     itemsArWrapper.append(itemArWrapper);
   });
 

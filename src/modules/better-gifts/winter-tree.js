@@ -27,6 +27,11 @@ let possibleGifts = [];
 let friendsCache = null;
 let popup = null;
 
+// Hunters with a present still on its way. Kept outside the send panel, which Cancel removes, so
+// closing and reopening it can't wrap and pay for the same present twice.
+const pendingSends = new Set();
+let errorIdCount = 0;
+
 /**
  * Decode the HTML entities the game leaves in hunter names, like "&#039;".
  *
@@ -470,7 +475,7 @@ const makeRow = (hunter, data, onSend, onCheck) => {
   }
 
   if (onSend) {
-    const button = makeButton({ text: 'Send', size: 'small', className: 'mh-winter-tree-send', appendTo: row });
+    const button = makeButton({ text: 'Send', size: 'small', className: `mh-winter-tree-send${pendingSends.has(hunter.snuid) ? ' disabled' : ''}`, appendTo: row });
     button.addEventListener('click', (event) => {
       event.preventDefault();
       onSend(hunter, row, button);
@@ -602,11 +607,15 @@ const makeSendPanel = async ({ hunter, data, onSent, onCancel }) => {
   const sendButton = makeButton({ text: `Wrap and send${cost}`, size: 'small', className: 'mh-winter-tree-send-confirm', appendTo: actions });
   makeCancelButton(actions, onCancel);
 
+  // Read out when it changes, and tied to the quantity it's usually about.
   const error = el('div', 'mh-winter-tree-send-error', '', panel);
+  error.id = `mh-winter-tree-send-error-${++errorIdCount}`;
+  error.setAttribute('role', 'status');
+  quantityInput.setAttribute('aria-describedby', error.id);
 
   sendButton.addEventListener('click', async (event) => {
     event.preventDefault();
-    if (sendButton.classList.contains('disabled')) {
+    if (sendButton.classList.contains('disabled') || pendingSends.has(hunter.snuid)) {
       return;
     }
 
@@ -629,21 +638,29 @@ const makeSendPanel = async ({ hunter, data, onSent, onCancel }) => {
     saveSetting(LAST_GIFT_SETTING, { type: gift.type, quantity });
 
     const sentBefore = getSentQuantity(data, hunter.snuid, gift);
-    const response = await treeRequest({ action: 'send_standard_gift', gift_type: gift.type, recipient: hunter.snuid, send_quantity: quantity });
+    pendingSends.add(hunter.snuid);
+    let response;
+    try {
+      response = await treeRequest({ action: 'send_standard_gift', gift_type: gift.type, recipient: hunter.snuid, send_quantity: quantity });
 
-    // With no answer, the present may still have gone, so check their sent list before
-    // letting the hunter pay for it again.
-    if (!response) {
-      error.textContent = 'Checking whether that present was sent…';
-      if (!(await loadPossibleGifts(hunter))) {
-        error.textContent = "Couldn't tell whether that present was sent. Press Cancel, then Send to check again.";
-        return;
-      }
+      // With no answer, the present may still have gone, so check their sent list before
+      // letting the hunter pay for it again.
+      if (!response) {
+        error.textContent = 'Checking whether that present was sent…';
+        if (!(await loadPossibleGifts(hunter))) {
+          error.textContent = "Couldn't tell whether that present was sent. Press Cancel, then Send to check again.";
+          return;
+        }
 
-      if (getSentQuantity(data, hunter.snuid, gift) > sentBefore) {
-        onSent();
-        return;
+        if (getSentQuantity(data, hunter.snuid, gift) > sentBefore) {
+          onSent();
+          return;
+        }
       }
+    } finally {
+      pendingSends.delete(hunter.snuid);
+      // A row redrawn while the present was on its way had its Send button turned off.
+      document.querySelector(`.mh-winter-tree-row[data-snuid="${CSS.escape(hunter.snuid)}"]:not(.is-open) .mh-winter-tree-send.disabled`)?.classList.remove('disabled');
     }
 
     if (!response?.success) {
@@ -702,6 +719,10 @@ const showDashboard = async () => {
    * @param {HTMLElement} button The send button.
    */
   const openSend = async (hunter, row, button) => {
+    if (pendingSends.has(hunter.snuid)) {
+      return;
+    }
+
     list.querySelectorAll('.mh-winter-tree-send-panel').forEach((panel) => panel.remove());
     list.querySelectorAll('.mh-winter-tree-row.is-open').forEach((openRow) => openRow.classList.remove('is-open'));
 
@@ -726,6 +747,7 @@ const showDashboard = async () => {
       openSnuid = null;
       panel.remove();
       row.classList.remove('is-open');
+      button.focus();
     };
 
     if (loaded) {
@@ -733,8 +755,11 @@ const showDashboard = async () => {
         hunter,
         data,
         onSent: () => {
+          // A hunter we've sent to moves to the Gifted tab, so carry on from the row after theirs.
+          const next = row.nextElementSibling?.closest('.mh-winter-tree-row')?.dataset.snuid;
           openSnuid = null;
           render();
+          focusRow(hunter.snuid, next);
         },
         onCancel,
       });
@@ -761,6 +786,20 @@ const showDashboard = async () => {
       row.append(panel);
       panel.querySelector('.mhui-item-picker-trigger, .mh-winter-tree-send-retry, .mh-winter-tree-send-cancel')?.focus();
     }
+  };
+
+  /**
+   * Move focus to a hunter's row after the list is redrawn, or the next one if theirs moved to
+   * another tab, or the active tab if neither is showing.
+   *
+   * @param {string}      snuid The hunter's ID.
+   * @param {string|null} next  The ID of the hunter whose row came after theirs.
+   */
+  const focusRow = (snuid, next) => {
+    const buttons = [snuid, next]
+      .filter(Boolean)
+      .map((id) => list.querySelector(`.mh-winter-tree-row[data-snuid="${CSS.escape(id)}"]`)?.querySelector('.mh-winter-tree-send, .mh-winter-tree-check'));
+    (buttons.find(Boolean) || tabs.querySelector('[aria-pressed="true"]'))?.focus();
   };
 
   /**

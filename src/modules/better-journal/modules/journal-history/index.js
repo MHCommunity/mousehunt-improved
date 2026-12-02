@@ -31,6 +31,9 @@ import styles from './styles.css';
 
 const recentMonths = 6;
 
+// How long to wait for the game's last pages before paging the history by ID instead.
+const boundaryTimeout = 5000;
+
 // Classes the game adds while a new entry animates in. They shouldn't be saved or replayed.
 const transientClasses = new Set(['newEntry', 'animate', 'animated']);
 
@@ -234,7 +237,9 @@ const getGameBoundary = async () => {
     return [...markup.matchAll(/data-entry-id=['"](\d+)['"]/g)].map((match) => Number(match[1]));
   };
 
-  const [previousIds, lastIds] = await Promise.all([defaultPages > 1 ? pageIds(defaultPages - 1) : [], pageIds(defaultPages)]);
+  // The saved entries are enough to page by ID, so don't keep the history waiting on a slow game.
+  const deadline = new Promise((resolve) => setTimeout(() => resolve([]), boundaryTimeout));
+  const [previousIds, lastIds] = await Promise.race([Promise.all([defaultPages > 1 ? pageIds(defaultPages - 1) : [], pageIds(defaultPages)]), deadline]);
   if (!previousIds || !lastIds?.length) {
     return null;
   }

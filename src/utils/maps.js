@@ -636,13 +636,14 @@ const getMouseType = async (id) => {
 const shortCheeseName = (name) => `${name || ''}`.replace(/ Cheese$/, '');
 
 /**
- * Get the key for an attraction population's location and stage.
+ * Get the key for an attraction population's location, stage and cheese, with the cheese named
+ * the way the rows show it, so "Mineral" and "Mineral Cheese" count as one.
  *
  * @param {Object} population The population.
  *
  * @return {string} The key.
  */
-const stageKey = (population) => `${population.location}|${population.stage}`;
+const setupKey = (population) => `${population.location}|${population.stage}|${shortCheeseName(population.cheese_name)}`;
 
 /**
  * Whether one attraction population is a better pick for a setup than another: charmless first,
@@ -666,9 +667,9 @@ const isBetterPopulation = (population, other) => {
 
 /**
  * Get a mouse's attraction rates from the api's attraction data (MHCT's last year and MH-Tools),
- * as rows of location, stage, cheese and rate. Rows with a charm are only kept where the mouse has
- * no charmless ones, so a charm's boost doesn't pass for the mouse's usual rate, but a mouse that
- * needs a charm somewhere (Coal Shoveller's Dusty Coal Charm) still shows there.
+ * as rows of location, stage, cheese and rate. Rows with a charm are only kept for a cheese with
+ * no charmless row, so a charm's boost doesn't pass for the mouse's usual rate, but a mouse that
+ * needs a charm (Coal Shoveller's Dusty Coal Charm, Dangerous Duo's Roof Rack Charm) still shows.
  *
  * @param {number|string} id The mouse ID or type.
  *
@@ -680,17 +681,17 @@ const fetchMouseAttraction = async (id) => {
     return null;
   }
 
-  const charmlessStages = new Set(populations.filter((population) => '-' === population.charm).map(stageKey));
+  const charmlessSetups = new Set(populations.filter((population) => '-' === population.charm).map(setupKey));
 
   // MH-Tools and MHCT can both have a row for a setup, and once " Cheese" is cut from the names
   // they'd look like two of the same, so keep the charmless one, then the bigger sample.
   const setups = new Map();
   for (const population of populations) {
-    if ('-' !== population.charm && charmlessStages.has(stageKey(population))) {
+    const key = setupKey(population);
+    if ('-' !== population.charm && charmlessSetups.has(key)) {
       continue;
     }
 
-    const key = `${stageKey(population)}|${shortCheeseName(population.cheese_name)}`;
     if (!setups.has(key) || isBetterPopulation(population, setups.get(key))) {
       setups.set(key, population);
     }

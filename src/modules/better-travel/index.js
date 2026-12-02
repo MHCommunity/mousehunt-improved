@@ -493,13 +493,16 @@ const combineEnvironments = () => [...(Array.isArray(environments) ? environment
  * Add the current region locations to the travel dropdown.
  */
 const addToTravelDropdown = async () => {
-  let combinedEnvironments = combineEnvironments();
-  if (combinedEnvironments.length === 0) {
+  // Load whichever list is missing, so one that failed at startup is tried again.
+  if (!Array.isArray(environments) || !environments.length) {
     environments = await getData('environments');
-    eventEnvironments = await getData('environments-events');
-    combinedEnvironments = combineEnvironments();
   }
 
+  if (!Array.isArray(eventEnvironments) || !eventEnvironments.length) {
+    eventEnvironments = await getData('environments-events');
+  }
+
+  const combinedEnvironments = combineEnvironments();
   if (combinedEnvironments.length === 0) {
     return;
   }
