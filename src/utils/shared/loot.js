@@ -2,28 +2,18 @@ import { cacheGet, cacheSet, fetchMouseRip, getData } from '../data';
 import { makeCollapsible } from '../collapsible';
 import { makeElement } from '../elements';
 
-// Drops at least this many times more likely than for the average mouse at the location. Charms,
-// cheese and event loot that any mouse can drop sit near 1.
-const minLift = 1.5;
-
 const maxRows = 10;
 
-// Items any mouse can drop, or that drop inconsistently, so their drop rates and droppers are noise.
+// The api's loot already leaves out charm and aura loot any mouse can drop (Party, Chrome,
+// Snowball and Wealth charms, Ful'Mina's Gift, Scavenger Hunt Hints) but keeps it for the mice
+// that really drop it, so only these, which drop inconsistently, are left out here.
 const ignoredItemIds = new Set([
-  412, // SUPER|brie+ Supply Pack.
-  420, // King's Credits.
-  585, // Scrambles.
-  803, // Chrome Charm.
-  823, // Party Charm.
-  925, // Treasure Map Clue.
-  1980, // King's Keys.
-  2473, // Ful'Mina's Gift.
-  2541, // Rift Luck Codex.
-  2863, // Chrome Bit.
+  1980, // King's Prize Key.
+  2541, // Royal Loot Crate.
 ]);
 
 /**
- * Check whether an item's drops are left out.
+ * Check whether an item's drops are left out of the api's loot.
  *
  * @param {number|string} itemId The item ID.
  *
@@ -36,12 +26,13 @@ const inflightRequests = new Map();
 /**
  * Get loot rows from the api, cached.
  *
- * @param {string} path The api path, `mouse-loot/<id>` or `item-droppers/<id>`.
+ * @param {string} path The api path: `mouse-loot/<id>`, `item-droppers/<id>` or `item-drop-rates/<id>`.
  *
  * @return {Promise<Array>} The rows, empty when there aren't any.
  */
 const getLootRows = async (path) => {
-  const cacheKey = `loot-${path}`;
+  // v2: the api filters charm and aura loot itself, so rows cached before that are stale.
+  const cacheKey = `loot-v2-${path}`;
   const cached = await cacheGet(cacheKey);
   if (cached) {
     return cached;
@@ -52,7 +43,7 @@ const getLootRows = async (path) => {
       path,
       fetchMouseRip(path)
         .then(async (rows) => {
-          const valid = Array.isArray(rows) ? rows.filter((row) => row.lift >= minLift) : [];
+          const valid = Array.isArray(rows) ? rows : [];
           return valid.length ? cacheSet(cacheKey, valid) : valid;
         })
         .finally(() => inflightRequests.delete(path))
@@ -258,4 +249,13 @@ const getItemDroppers = async (item) => {
   return rows.map((row) => ({ ...row, mouse_type: mouseTypes.get(row.mouse_id) || null }));
 };
 
-export { getItemDroppers, isIgnoredLootItem, makeItemDroppersSection, makeMouseLootSection };
+/**
+ * Get how often an item drops at each location, stage and cheese, most likely first.
+ *
+ * @param {number|string} itemId The item ID.
+ *
+ * @return {Promise<Array>} The rows, empty when there aren't any.
+ */
+const getItemDropRates = async (itemId) => (isIgnoredLootItem(itemId) ? [] : getLootRows(`item-drop-rates/${itemId}`));
+
+export { getItemDropRates, getItemDroppers, isIgnoredLootItem, makeItemDroppersSection, makeMouseLootSection };

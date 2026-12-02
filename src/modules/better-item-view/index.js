@@ -2,7 +2,6 @@ import {
   addStyles,
   fetchMouseRip,
   formatNumber,
-  getArForMouse,
   getData,
   getFlag,
   getSetting,
@@ -17,7 +16,7 @@ import {
   wikiUrl,
 } from '@utils';
 
-import { isIgnoredLootItem, makeItemDroppersSection } from '@utils/shared/loot';
+import { getItemDropRates, makeItemDroppersSection } from '@utils/shared/loot';
 
 import featureManifest from './feature-manifest';
 import settings from './settings';
@@ -184,12 +183,8 @@ const addQuantityButtons = (itemView) => {
 };
 
 const showDropRates = async (itemId, itemView) => {
-  if (isIgnoredLootItem(itemId)) {
-    return;
-  }
-
-  let mhctJson = await getArForMouse(itemId, 'item');
-  if (!mhctJson || mhctJson === undefined) {
+  const rows = (await getItemDropRates(itemId)).slice(0, 10);
+  if (!rows.length || !isCurrentItemView(itemView, itemId) || itemView.querySelector('.mh-improved-drop-rates')) {
     return;
   }
 
@@ -214,39 +209,32 @@ const showDropRates = async (itemId, itemView) => {
   arWrapper.append(title);
   const itemsArWrapper = makeElement('div', ['item-ar-wrapper', 'mh-improved-drop-rates']);
 
-  // shrink the mhct json array to only include items with non-zero drop rates and a maximum of 15 items
-  // drop_pct is a string like '0.27', so parse it as a float to keep rates under 1%.
-  mhctJson = mhctJson.filter((itemAr) => Number.parseFloat(itemAr.drop_pct) > 0).slice(0, 10);
+  rows.forEach((row) => {
+    const itemArWrapper = makeElement('div', 'mouse-ar-wrapper');
 
-  mhctJson.forEach((itemAr) => {
-    const dropPercent = Number(Number.parseFloat(itemAr.drop_pct).toFixed(2));
-    if (dropPercent > 0) {
-      const itemArWrapper = makeElement('div', 'mouse-ar-wrapper');
+    const location = makeElement('div', 'location');
+    location.textContent = row.location;
+    itemArWrapper.append(location);
 
-      makeElement('div', 'location', itemAr.location, itemArWrapper);
+    // The stage and cheese share a line, with the full text on hover when it's cut off.
+    const setup = makeElement('div', 'setup');
+    setup.textContent = ['-' === row.mhct_stage ? '' : row.mhct_stage, row.cheese_name].filter(Boolean).join(' · ');
+    setup.title = setup.textContent;
+    itemArWrapper.append(setup);
 
-      // The stage and cheese share a line, with the full text on hover when it's cut off.
-      const setup = makeElement('div', 'setup');
-      setup.textContent = [itemAr.stage, itemAr.cheese].filter(Boolean).join(' · ');
-      setup.title = setup.textContent;
-      itemArWrapper.append(setup);
-
-      makeElement('div', 'rate', `${dropPercent}%`, itemArWrapper);
-      itemsArWrapper.append(itemArWrapper);
-    }
+    makeElement('div', 'rate', `${row.drop_likelihood}%`, itemArWrapper);
+    itemsArWrapper.append(itemArWrapper);
   });
 
-  if (mhctJson.length > 0) {
-    arWrapper.append(itemsArWrapper);
-    makeCollapsible({ key: 'item-view.drop-rates', section: arWrapper, header: title });
+  arWrapper.append(itemsArWrapper);
+  makeCollapsible({ key: 'item-view.drop-rates', section: arWrapper, header: title });
 
-    // The droppers go after the drop rates, whichever loads first.
-    const droppers = container.querySelector('.mh-improved-loot');
-    if (droppers) {
-      droppers.before(arWrapper);
-    } else {
-      container.append(arWrapper);
-    }
+  // The droppers go after the drop rates, whichever loads first.
+  const droppers = container.querySelector('.mh-improved-loot');
+  if (droppers) {
+    droppers.before(arWrapper);
+  } else {
+    container.append(arWrapper);
   }
 };
 
