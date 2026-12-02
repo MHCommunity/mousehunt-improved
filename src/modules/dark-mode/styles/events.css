@@ -67,3 +67,33 @@
   background-color: var(--d-surface-page) !important;
   border-color: var(--d-input-border);
 }
+
+/* Advent Calendar: the header and reward box use light Great Winter Hunt styles. */
+.mh-dark .adventCalendarView-header {
+  background-color: var(--d-surface-header);
+  border-bottom-color: var(--d-border);
+}
+
+.mh-dark .adventCalendarView-title,
+.mh-dark .adventCalendarView-subtitle {
+  color: var(--d-text);
+  background-color: var(--d-surface-panel);
+  border-color: var(--d-border);
+}
+
+.mh-dark .adventCalendarView-gift-rewardContainer {
+  color: var(--d-text);
+  background-color: var(--d-surface-popover);
+  border-color: var(--d-border);
+  box-shadow: 0 2px 6px rgb(0 0 0 / 50%);
+}
+
+.mh-dark .adventCalendarView-gift-reward-close {
+  color: var(--d-red-light);
+  background-color: var(--d-tab);
+  border-color: var(--d-border);
+}
+
+.mh-dark .adventCalendarView-gift-reward-close:hover {
+  background-color: var(--d-hover);
+}
