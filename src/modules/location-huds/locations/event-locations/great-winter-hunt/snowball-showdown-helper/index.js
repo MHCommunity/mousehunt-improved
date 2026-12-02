@@ -1,5 +1,6 @@
-import { addOnboardingTip, addStyles, getSetting, makeElement, onRequest, saveSetting } from '@utils';
+import { addOnboardingTip, addStyles, debuglog, getSetting, makeElement, onRequest, saveSetting } from '@utils';
 
+import { getRemoteSolve, toLocalResult } from './remote-solver';
 import { solveBoard } from './solver';
 
 import styles from './styles.css';
@@ -31,6 +32,12 @@ const getLevel = (chance, bestChance) => {
 };
 
 let lastGame = null;
+
+// The remote solver's latest answer. It's only shown when the api prefers it and it's for the board as it is now.
+let remoteAnswer = null;
+
+// Whether a snowball's been thrown and the game hasn't replied yet. Redraws keep the chances dimmed until it does.
+let isThrowPending = false;
 
 // Whether tsitu's Snowball Showdown Helper userscript has marked a board this page load.
 let hasUserscript = false;
@@ -122,7 +129,7 @@ const clearBoard = (view) => {
     el.removeAttribute('title');
     el.removeAttribute('aria-label');
   });
-  view.querySelector('.snowballShowdownView-board')?.classList.remove('mh-ssh-pending');
+  view.querySelector('.snowballShowdownView-board')?.classList.toggle('mh-ssh-pending', isThrowPending);
 };
 
 /**
@@ -300,6 +307,7 @@ const render = () => {
     view.dataset.mhSshListening = 'true';
     view.addEventListener('click', (event) => {
       if (event.target.closest('.snowballShowdownView-board-row-cell.available .snowballShowdownView-board-row-cell-button')) {
+        isThrowPending = true;
         view.querySelector('.snowballShowdownView-board')?.classList.add('mh-ssh-pending');
       }
     });
@@ -308,7 +316,8 @@ const render = () => {
   clearBoard(view);
 
   const isPlaying = lastGame.is_active && !lastGame.is_complete;
-  const result = isPlaying && isEnabled ? solveBoard(lastGame) : null;
+  const remoteResult = 'remote' === remoteAnswer?.prefer ? toLocalResult(remoteAnswer, lastGame) : null;
+  const result = isPlaying && isEnabled ? remoteResult || solveBoard(lastGame) : null;
   const summary = getBar(view);
   const checkbox = view.querySelector('.mh-ssh-toggle-enabled input');
   if (checkbox) {
@@ -343,16 +352,33 @@ const render = () => {
 };
 
 /**
- * Keep the latest game data and redraw once the game has updated the board.
+ * Keep the latest game data, ask the api to solve the board, and redraw once the game has updated it.
  *
  * @param {Object} response The response from the Snowball Showdown request.
+ * @param {Object} request  The request's form data.
  */
-const onShowdownResponse = (response) => {
+const onShowdownResponse = (response, request) => {
   if (!response?.snowball_showdown_game) {
     return;
   }
 
   lastGame = response.snowball_showdown_game;
+  remoteAnswer = null;
+  isThrowPending = false;
+
+  // The local solver's answer shows straight away. A remote one replaces it if the api prefers
+  // it and nothing's been thrown since.
+  const game = lastGame;
+  getRemoteSolve(game, request)
+    .then((answer) => {
+      if (answer && game === lastGame) {
+        remoteAnswer = answer;
+        if ('remote' === answer.prefer) {
+          render();
+        }
+      }
+    })
+    .catch((error) => debuglog('snowball-showdown', 'Remote solve failed', error));
 
   // The game redraws the board after this request's callbacks run, so wait for it.
   setTimeout(render, 0);
