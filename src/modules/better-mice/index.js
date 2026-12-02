@@ -546,13 +546,14 @@ const updateMouseView = async () => {
       mouseArWrapper.style.gridTemplateColumns = hasStages ? `${locationWidth}px ${stageWidth}px ${cheeseWidth}px 60px` : `${locationWidth}px ${cheeseWidth}px 60px`;
     }
 
-    makeElement('div', 'location', mouseAr.location, mouseArWrapper);
+    // The api's names are added as text, never as markup.
+    makeElement('div', 'location', '', mouseArWrapper).textContent = mouseAr.location;
 
     if (hasStages) {
-      makeElement('div', 'stage', mouseAr.stage ? mouseAr.stage.replace('/', ' / ').replace('  /  ', ' / ') : '', mouseArWrapper);
+      makeElement('div', 'stage', '', mouseArWrapper).textContent = mouseAr.stage ? mouseAr.stage.replace('/', ' / ').replace('  /  ', ' / ') : '';
     }
 
-    makeElement('div', 'cheese', mouseAr.cheese, mouseArWrapper);
+    makeElement('div', 'cheese', '', mouseArWrapper).textContent = mouseAr.cheese;
     makeElement('div', 'rate', `${(mouseAr.rate / 100).toFixed(2)}%`, mouseArWrapper);
 
     miceArWrapper.append(mouseArWrapper);

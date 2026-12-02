@@ -601,7 +601,7 @@ const makeScavengerSortedPage = async (isNormal, target, allMice = [], initialSo
 
         // Each copy shows its rate at that location, not its best one anywhere.
         if ('other' !== location.id) {
-          const arEl = await getArElForLocation(mouseType, type, location.id);
+          const arEl = await getArElForLocation(mouseType, type, location);
           mouseEl.querySelector('.mh-ui-ar')?.replaceWith(arEl);
         }
 

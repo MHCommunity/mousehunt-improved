@@ -414,11 +414,13 @@ const addMHCTData = async (mouse, appendTo, type = 'mouse') => {
     const mhctRow = makeElement('div', 'mhct-row');
     const location = makeElement('div', 'mhct-location');
 
-    const locationEl = makeElement('span', 'mhct-location-text', mhct.location);
+    // The api's names are added as text, never as markup.
+    const locationEl = makeElement('span', 'mhct-location-text');
+    locationEl.textContent = mhct.location;
     location.append(locationEl);
 
     if (mhct.stage) {
-      makeElement('span', 'mhct-stage', mhct.stage, location);
+      makeElement('span', 'mhct-stage', '', location).textContent = mhct.stage;
     }
 
     let environment = environments.find((env) => {
@@ -437,7 +439,7 @@ const addMHCTData = async (mouse, appendTo, type = 'mouse') => {
 
     mhctRow.append(location);
 
-    makeElement('div', 'mhct-bait', mhct.cheese, mhctRow);
+    makeElement('div', 'mhct-bait', '', mhctRow).textContent = mhct.cheese;
 
     const mhctRate = (Math.round(('item' === type ? mhct.drop_pct : mhct.rate / 100) * 100) / 100).toFixed(1);
     makeElement('div', 'mhct-rate', `${mhctRate}%`, mhctRow);
@@ -519,15 +521,14 @@ const getArEl = async (id, type = 'mouse') => {
  * Get the attraction rate element for a mouse or item at one location, falling back to its
  * usual rate when there's none on record there.
  *
- * @param {string} id            ID to get the attraction rate for, either mouse or item ID.
- * @param {string} type          Type of attraction rate to get, either 'mouse' or 'item'.
- * @param {string} environmentId The location's environment ID.
+ * @param {string} id       ID to get the attraction rate for, either mouse or item ID.
+ * @param {string} type     Type of attraction rate to get, either 'mouse' or 'item'.
+ * @param {Object} location The location, from getLocationsForMouse, with its best rate.
  *
  * @return {Promise<HTMLElement>} Attraction rate element.
  */
-const getArElForLocation = async (id, type, environmentId) => {
-  const ar = await getArForLocation(id, type, environmentId);
-  return ar ? makeArEl(ar, 'location', type) : getArEl(id, type);
+const getArElForLocation = async (id, type, location) => {
+  return location?.rate ? makeArEl((location.rate / 100).toFixed(2), 'location', type) : getArEl(id, type);
 };
 
 /**
@@ -635,22 +636,67 @@ const getMouseType = async (id) => {
 const shortCheeseName = (name) => `${name || ''}`.replace(/ Cheese$/, '');
 
 /**
+ * Get the key for an attraction population's location and stage.
+ *
+ * @param {Object} population The population.
+ *
+ * @return {string} The key.
+ */
+const stageKey = (population) => `${population.location}|${population.stage}`;
+
+/**
+ * Whether one attraction population is a better pick for a setup than another: charmless first,
+ * then the bigger sample, then the higher rate.
+ *
+ * @param {Object} population The population.
+ * @param {Object} other      The one it's compared with.
+ *
+ * @return {boolean} Whether it's better.
+ */
+const isBetterPopulation = (population, other) => {
+  const charmless = '-' === population.charm;
+  if (charmless !== ('-' === other.charm)) {
+    return charmless;
+  }
+
+  const sample = population.sample_size ?? 0;
+  const otherSample = other.sample_size ?? 0;
+  return sample === otherSample ? population.rate > other.rate : sample > otherSample;
+};
+
+/**
  * Get a mouse's attraction rates from the api's attraction data (MHCT's last year and MH-Tools),
- * as rows of location, stage, cheese and rate. Rows with a charm are only kept for mice that need
- * one, so a charm's boost doesn't pass for the mouse's usual rate.
+ * as rows of location, stage, cheese and rate. Rows with a charm are only kept where the mouse has
+ * no charmless ones, so a charm's boost doesn't pass for the mouse's usual rate, but a mouse that
+ * needs a charm somewhere (Coal Shoveller's Dusty Coal Charm) still shows there.
  *
  * @param {number|string} id The mouse ID or type.
  *
- * @return {Promise<Array>} The rows, best first.
+ * @return {Promise<Array|null>} The rows, best first, or null when the api couldn't be reached.
  */
 const fetchMouseAttraction = async (id) => {
   const populations = await fetchApiJson(`attraction?mouse=${encodeURIComponent(await getMouseType(id))}`);
   if (!Array.isArray(populations)) {
-    return [];
+    return null;
   }
 
-  const withoutCharm = populations.filter((population) => '-' === population.charm);
-  return (withoutCharm.length ? withoutCharm : populations)
+  const charmlessStages = new Set(populations.filter((population) => '-' === population.charm).map(stageKey));
+
+  // MH-Tools and MHCT can both have a row for a setup, and once " Cheese" is cut from the names
+  // they'd look like two of the same, so keep the charmless one, then the bigger sample.
+  const setups = new Map();
+  for (const population of populations) {
+    if ('-' !== population.charm && charmlessStages.has(stageKey(population))) {
+      continue;
+    }
+
+    const key = `${stageKey(population)}|${shortCheeseName(population.cheese_name)}`;
+    if (!setups.has(key) || isBetterPopulation(population, setups.get(key))) {
+      setups.set(key, population);
+    }
+  }
+
+  return [...setups.values()]
     .map((population) => ({
       location: population.location_name,
       environment: population.location,
@@ -730,17 +776,30 @@ const fetchArForMouse = async (id, type, cacheKey) => {
     return [];
   }
 
-  // A mouse missing from the last year's data (one that's been retired, say) can still have MHCT's all-time rates.
-  let rates = 'item' === type ? await fetchItemDropRates(id) : await fetchMouseAttraction(id);
-  if (!rates.length && 'item' !== type) {
-    rates = await fetchMhctRates(id, type);
+  if ('item' === type) {
+    const rates = await fetchItemDropRates(id);
+    if (rates.length) {
+      await cacheSet(cacheKey, rates);
+    }
+
+    return rates;
   }
 
-  if (rates.length) {
+  // A mouse missing from the last year's data (one that's been retired, say) can still have
+  // MHCT's all-time rates. Those are only cached when the api answered, so an outage doesn't
+  // leave the fallback in place for days.
+  const rates = await fetchMouseAttraction(id);
+  if (rates?.length) {
     await cacheSet(cacheKey, rates);
+    return rates;
   }
 
-  return rates;
+  const fallback = await fetchMhctRates(id, type);
+  if (fallback.length && rates) {
+    await cacheSet(cacheKey, fallback);
+  }
+
+  return fallback;
 };
 
 /**
@@ -888,10 +947,16 @@ const getLocationsForMouse = async (mouse, type = 'mouse') => {
     const originalName = rate.location;
     const environment = getEnvironmentForRate(rate, environments);
 
-    if (environment && !locations.has(environment.id)) {
-      // Return a copy with the original (e.g. twisted) name, so we don't
-      // modify the shared environments data.
-      locations.set(environment.id, { ...environment, name: originalName });
+    if (!environment) {
+      continue;
+    }
+
+    // Return a copy with the original (e.g. twisted) name, so we don't modify the shared
+    // environments data, and with the best rate there.
+    if (!locations.has(environment.id)) {
+      locations.set(environment.id, { ...environment, name: originalName, rate: rate.rate });
+    } else if (rate.rate > locations.get(environment.id).rate) {
+      locations.get(environment.id).rate = rate.rate;
     }
   }
 
@@ -924,34 +989,14 @@ const rateLocationAliases = {
  * @return {Object|undefined} The environment, if there is one.
  */
 const getEnvironmentForRate = (rate, environments) => {
-  if (rate.environment) {
-    return (environments || []).find((env) => env.id === rate.environment);
+  // Some areas have their own IDs (twisted_garden) that aren't game environments, so fall back to the name.
+  const byId = rate.environment ? (environments || []).find((env) => env.id === rate.environment) : undefined;
+  if (byId) {
+    return byId;
   }
 
   const name = rateLocationAliases[rate.location] || rate.location;
   return (environments || []).find((env) => env.name === name);
-};
-
-/**
- * Get the best attraction or drop rate for a mouse or item at one location.
- *
- * @param {string} id            ID to get the rate for, either mouse or item ID.
- * @param {string} type          Type of rate to get, either 'mouse' or 'item'.
- * @param {string} environmentId The location's environment ID.
- *
- * @return {Promise<string|boolean>} The rate as a percentage like `12.50`, or false without one there.
- */
-const getArForLocation = async (id, type, environmentId) => {
-  const [environments, rates] = await Promise.all([getRateEnvironments(), getArForMouse(id, type)]);
-  if (!Array.isArray(rates)) {
-    return false;
-  }
-
-  const best = rates.reduce((highest, rate) => {
-    return getEnvironmentForRate(rate, environments)?.id === environmentId && rate.rate > highest ? rate.rate : highest;
-  }, 0);
-
-  return best ? (best / 100).toFixed(2) : false;
 };
 
 /**
@@ -1011,7 +1056,6 @@ export {
   showTravelConfirmation,
   getArEl,
   getArElForLocation,
-  getArForLocation,
   getArForMouse,
   getMhctArForMouse,
   getHighestArForMouse,
