@@ -4,6 +4,8 @@
 
 - Location HUDs - Great Winter Hunt: Added the "View unblurred calendar" button back to the advent calendar, with this year's picture
 - Location HUDs - Great Winter Hunt: The unblurred advent calendar now lines up with the days already opened, and the remaining days fade out one after another
+- Custom Menu: Fixed pinned items sometimes showing 0 for items you have
+- Fixed large numbers showing with spaces or dots instead of commas in some browser languages
 
 ## Version 0.107.0
 
