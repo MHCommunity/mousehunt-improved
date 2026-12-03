@@ -32,8 +32,12 @@ let userItemsCache = null;
 let userItemsRequest = null;
 
 // How long the pinned items' inventory data is reused before it's fetched again. Quantities are kept
-// in step from game responses in between, and opening an item always refetches.
-const userItemsCacheTtl = 24 * 60 * 60 * 1000;
+// in step from game responses in between, and opening a dropdown or an item refetches.
+const userItemsCacheTtl = 3 * 60 * 60 * 1000;
+
+// Opening a dropdown refetches the quantities unless they were fetched this recently, so toggling it
+// open and closed doesn't send a request each time.
+const openRefreshAfter = 60 * 1000;
 
 // Items can arrive without a response that says so, like supplies sent by a friend, so a pinned item
 // the user has none of is checked again much sooner.
@@ -83,7 +87,57 @@ const loadUserItemsCache = async (key) => {
     return null;
   }
 
-  return { key, items: new Map(saved.items.map((userItem) => [userItem.type, userItem])), fetchedAt: saved.fetchedAt };
+  const items = new Map(saved.items.map((userItem) => [userItem.type, userItem]));
+
+  // Older versions saved failed requests, which showed every item as 0 until they expired.
+  if (!hasEveryType(items, key.split(','))) {
+    return null;
+  }
+
+  return { key, items, fetchedAt: saved.fetchedAt };
+};
+
+/**
+ * Check that the inventory data has every item asked for.
+ *
+ * The game answers with every item type it's asked for, including ones the user has none of, so a
+ * missing one means the request failed.
+ *
+ * @param {Map}      items The inventory data, keyed by item type.
+ * @param {string[]} types The item types.
+ *
+ * @return {boolean} Whether it has them all.
+ */
+const hasEveryType = (items, types) => types.every((type) => items.has(type));
+
+/**
+ * Key inventory data by item type.
+ *
+ * @param {Array} userItems The inventory data.
+ *
+ * @return {Map} The inventory data, keyed by item type.
+ */
+const toMap = (userItems) => new Map(userItems.map((userItem) => [userItem.type, userItem]));
+
+/**
+ * Ask the game for the user's inventory data for the given items.
+ *
+ * One type the game doesn't know fails the whole request, so if it fails, each item is asked for on
+ * its own and the rest still load.
+ *
+ * @param {string[]} types       The item types.
+ * @param {boolean}  forceUpdate Whether to skip the game's inventory cache.
+ *
+ * @return {Promise<Map>} The inventory data that loaded, keyed by item type.
+ */
+const fetchUserItems = async (types, forceUpdate) => {
+  const items = toMap(await getUserItems(types, forceUpdate));
+  if (hasEveryType(items, types) || types.length < 2) {
+    return items;
+  }
+
+  const each = await Promise.all(types.map((type) => getUserItems([type], forceUpdate)));
+  return toMap(each.flat());
 };
 
 /**
@@ -135,11 +189,17 @@ const getPinnedUserItems = async (forceUpdate = false) => {
   const request = {
     key,
     forceUpdate,
-    promise: getUserItems(types, forceUpdate || Boolean(userItemsCache)).then((userItems) => {
-      const items = new Map(userItems.map((userItem) => [userItem.type, userItem]));
-      userItemsCache = { key, items, fetchedAt: Date.now() };
-      saveUserItemsCache();
-      return items;
+    promise: fetchUserItems(types, forceUpdate || Boolean(userItemsCache)).then((items) => {
+      // Only keep complete answers, so a failed request is tried again rather than showing 0 for a day.
+      if (hasEveryType(items, types)) {
+        userItemsCache = { key, items, fetchedAt: Date.now() };
+        saveUserItemsCache();
+        return items;
+      }
+
+      // Fill the gaps with what was known before, so items that didn't load keep their last quantity.
+      const previous = userItemsCache?.key === key ? userItemsCache.items : new Map();
+      return new Map([...previous, ...items]);
     }),
   };
 
@@ -997,7 +1057,9 @@ const createTab = (pin) => {
 
     const isExpanded = tab.el.classList.toggle('expanded');
     if (isExpanded) {
-      tab.entries.forEach((entry) => entry.updateItem());
+      // Quantities can change without a response that says so, like items sent by a friend.
+      const isRecent = userItemsCache && Date.now() - userItemsCache.fetchedAt < openRefreshAfter;
+      tab.entries.forEach((entry) => entry.updateItem(!isRecent));
 
       // With only one convertible, select its quantity so Enter opens it straight away.
       if (1 === tab.entries.length && 'convertible' === tab.entries[0].getItem()?.kind) {
