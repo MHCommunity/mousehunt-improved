@@ -76,7 +76,7 @@
     "markdownlint-cli2": "^0.24.2",
     "node-fetch": "^3.3.2",
     "ora": "^10.0.0",
-    "oxfmt": "^0.80.0",
+    "oxfmt": "^0.81.0",
     "oxlint": "^1.96.0",
     "prettier": "^3.10.1",
     "pretty-ms": "^10.0.0",
