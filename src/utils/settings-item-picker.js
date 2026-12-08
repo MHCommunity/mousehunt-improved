@@ -425,9 +425,20 @@ const makeItemPicker = ({ options, value, onChange, placeholder = 'Search itemsâ
     popover.classList.remove('is-above');
     list.style.removeProperty('max-height');
 
+    // A scrolling container, like a list in a popup, cuts the popover off at its edges, not the window's.
+    let top = 0;
+    let bottom = window.innerHeight;
+    for (let element = picker.parentElement; element && element !== document.body; element = element.parentElement) {
+      if ('visible' !== getComputedStyle(element).overflowY) {
+        const bounds = element.getBoundingClientRect();
+        top = Math.max(top, bounds.top);
+        bottom = Math.min(bottom, bounds.bottom);
+      }
+    }
+
     const rect = trigger.getBoundingClientRect();
-    const below = window.innerHeight - rect.bottom - gap;
-    const above = rect.top - gap;
+    const below = bottom - rect.bottom - gap;
+    const above = rect.top - top - gap;
     const chrome = popover.offsetHeight - list.offsetHeight;
 
     const fitsBelow = below >= chrome + maxListHeight;
@@ -436,6 +447,9 @@ const makeItemPicker = ({ options, value, onChange, placeholder = 'Search itemsâ
 
     popover.classList.toggle('is-above', isAbove);
     list.style.maxHeight = `${Math.max(minListHeight, Math.min(maxListHeight, room))}px`;
+
+    // Without enough room either way, scroll the container so the whole popover shows.
+    popover.scrollIntoView({ block: 'nearest' });
   };
 
   /**
