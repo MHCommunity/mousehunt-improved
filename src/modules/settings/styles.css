@@ -652,6 +652,15 @@
   display: none;
 }
 
+/* Inside a scrolling list or popup, float over the page so nothing cuts it off. */
+.mhui-item-picker-popover.is-floating,
+.mhui-item-picker-popover.is-floating.is-above {
+  position: fixed;
+  right: auto;
+  bottom: auto;
+  z-index: 100000;
+}
+
 /* Without room below, open above the field instead. */
 .mhui-item-picker-popover.is-above {
   top: auto;

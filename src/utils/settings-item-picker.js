@@ -414,31 +414,42 @@ const makeItemPicker = ({ options, value, onChange, placeholder = 'Search itemsâ
   };
 
   /**
+   * Whether the picker is inside something that would cut the popover off, like a scrolling list in a popup.
+   *
+   * @return {boolean} Whether it's clipped.
+   */
+  const isClipped = () => {
+    for (let element = picker.parentElement; element && element !== document.body; element = element.parentElement) {
+      const style = getComputedStyle(element);
+      if ('visible' !== style.overflowY || 'visible' !== style.overflowX) {
+        return true;
+      }
+    }
+
+    return false;
+  };
+
+  /**
    * Open below the field, or above it when there's more room there, since the field can be at the
    * bottom of a page that can't scroll any further. The list grows to fill the room it has.
+   *
+   * Inside something that clips, the popover floats over the page instead, lined up with the field.
    */
   const position = () => {
     const gap = 8;
     const maxListHeight = hasPreviews ? 480 : 420;
     const minListHeight = 120;
 
+    const isFloating = isClipped();
+    popover.classList.toggle('is-floating', isFloating);
     popover.classList.remove('is-above');
+    popover.style.removeProperty('top');
+    popover.style.removeProperty('left');
     list.style.removeProperty('max-height');
 
-    // A scrolling container, like a list in a popup, cuts the popover off at its edges, not the window's.
-    let top = 0;
-    let bottom = window.innerHeight;
-    for (let element = picker.parentElement; element && element !== document.body; element = element.parentElement) {
-      if ('visible' !== getComputedStyle(element).overflowY) {
-        const bounds = element.getBoundingClientRect();
-        top = Math.max(top, bounds.top);
-        bottom = Math.min(bottom, bounds.bottom);
-      }
-    }
-
     const rect = trigger.getBoundingClientRect();
-    const below = bottom - rect.bottom - gap;
-    const above = rect.top - top - gap;
+    const below = window.innerHeight - rect.bottom - gap;
+    const above = rect.top - gap;
     const chrome = popover.offsetHeight - list.offsetHeight;
 
     const fitsBelow = below >= chrome + maxListHeight;
@@ -448,8 +459,29 @@ const makeItemPicker = ({ options, value, onChange, placeholder = 'Search itemsâ
     popover.classList.toggle('is-above', isAbove);
     list.style.maxHeight = `${Math.max(minListHeight, Math.min(maxListHeight, room))}px`;
 
-    // Without enough room either way, scroll the container so the whole popover shows.
-    popover.scrollIntoView({ block: 'nearest' });
+    if (!isFloating) {
+      return;
+    }
+
+    // A transformed ancestor moves where fixed positioning starts, so measure from where it lands.
+    popover.style.top = '0px';
+    popover.style.left = '0px';
+    const origin = popover.getBoundingClientRect();
+    const top = isAbove ? rect.top - 3 - popover.offsetHeight : rect.bottom + 3;
+    const left = Math.max(gap, rect.right - popover.offsetWidth);
+    popover.style.top = `${top - origin.top}px`;
+    popover.style.left = `${left - origin.left}px`;
+  };
+
+  /**
+   * Keep a floating popover with its field when something around it scrolls.
+   *
+   * @param {Event} event The event.
+   */
+  const onScroll = (event) => {
+    if (popover.classList.contains('is-floating') && !popover.contains(event.target)) {
+      position();
+    }
   };
 
   /**
@@ -481,6 +513,8 @@ const makeItemPicker = ({ options, value, onChange, placeholder = 'Search itemsâ
     search.focus({ preventScroll: true });
 
     document.addEventListener('mousedown', onOutsideClick);
+    document.addEventListener('scroll', onScroll, true);
+    window.addEventListener('resize', position);
   };
 
   /**
@@ -494,6 +528,8 @@ const makeItemPicker = ({ options, value, onChange, placeholder = 'Search itemsâ
     trigger.setAttribute('aria-expanded', 'false');
 
     document.removeEventListener('mousedown', onOutsideClick);
+    document.removeEventListener('scroll', onScroll, true);
+    window.removeEventListener('resize', position);
 
     if (refocus) {
       trigger.focus();
