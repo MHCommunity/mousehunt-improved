@@ -41,7 +41,7 @@ const addWikiLink = (name, mouseView) => {
     return;
   }
 
-  const link = makeElement('a', 'mouseview-wiki-link', 'View on wiki →');
+  const link = makeElement('a', 'mouseview-wiki-link', 'View on MHWiki →');
   link.href = wikiUrl(name);
   link.target = '_blank';
   link.rel = 'noopener noreferrer';

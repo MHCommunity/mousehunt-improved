@@ -267,7 +267,7 @@ const updateAssignmentList = async () => {
     makeElement('strong', 'mh-ui-assignment-price-value', assignment?.rewardPoints || 0, reward);
     metaWrapper.append(reward);
 
-    const wiki = makeElement('a', 'mh-ui-assignment-wiki-button', 'View on Wiki →');
+    const wiki = makeElement('a', 'mh-ui-assignment-wiki-button', 'View on MHWiki →');
     wiki.href = `https://mhwiki.hitgrab.com/wiki/index.php/Library_Assignment#${assignment.name.replaceAll(' ', '_')}`;
     wiki.target = '_blank';
     wiki.rel = 'noreferrer';

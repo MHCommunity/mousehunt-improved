@@ -64,7 +64,7 @@ const updateSidebar = (itemView) => {
 
   const name = itemView.querySelector('.itemView-header-name');
   if (name) {
-    const link = makeElement('a', 'mh-improved-item-wiki-link', 'View on wiki →');
+    const link = makeElement('a', 'mh-improved-item-wiki-link', 'View on MHWiki →');
     link.href = wikiUrl(name.innerText.trim());
     link.target = '_blank';
     link.rel = 'noopener noreferrer';
