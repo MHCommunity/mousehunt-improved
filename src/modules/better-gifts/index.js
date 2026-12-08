@@ -1,6 +1,5 @@
 import {
   addStyles,
-  getFlag,
   getSetting,
   isModuleEnabled,
   makeElement,
@@ -657,10 +656,7 @@ const init = () => {
   addStyles([styles, winterTreeStyles], MODULE_ID);
   main();
 
-  // Off until the Great Winter Hunt starts and sends can be tested on a real tree. ?flag=winter-tree turns it on.
-  if (getFlag('winter-tree')) {
-    winterTree();
-  }
+  winterTree();
 
   setupGiftButtonOpensGiftSelector();
   linkReturnCountToGiftOfTheDay();
