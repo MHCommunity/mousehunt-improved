@@ -8,6 +8,10 @@ import styles from './styles.css';
 const enabledSetting = 'location-huds.snowball-showdown-solver';
 const showAllSetting = 'location-huds.snowball-showdown-show-all';
 
+// The most tiles that always show their chance, and how close to the best a runner-up has to be to show it.
+const MAX_TOP_PICKS = 3;
+const TOP_PICK_SHARE = 0.7;
+
 // Tiles are colored in steps by how their chance compares to the best tile's, so the
 // ranking reads at a glance. Each entry is the smallest share of the best chance for that step.
 const LEVELS = [0.9, 0.7, 0.5, 0.25];
@@ -118,13 +122,33 @@ const describeTile = (tile, approximate = false) => {
 };
 
 /**
+ * Get the tiles worth throwing at next: the best one, plus up to two runners-up that are close to it.
+ * When more tiles tie for the best than can be shown, none are picked, since no tile stands out.
+ *
+ * @param {Object} result The solver result.
+ *
+ * @return {string[]} The picked tiles' indexes, best first.
+ */
+const getTopPicks = (result) => {
+  if (result.bestChance <= 0 || result.best.length > MAX_TOP_PICKS) {
+    return [];
+  }
+
+  return Object.entries(result.tiles)
+    .filter(([, tile]) => tile.possible && tile.chance >= result.bestChance * TOP_PICK_SHARE)
+    .sort(([, a], [, b]) => b.chance - a.chance)
+    .slice(0, MAX_TOP_PICKS)
+    .map(([value]) => value);
+};
+
+/**
  * Remove everything the helper added to the board.
  *
  * @param {HTMLElement} view The Snowball Showdown view.
  */
 const clearBoard = (view) => {
   view.querySelectorAll('.mh-ssh-tile').forEach((el) => el.remove());
-  view.querySelectorAll('.mh-ssh-best, .mh-ssh-none').forEach((el) => el.classList.remove('mh-ssh-best', 'mh-ssh-none'));
+  view.querySelectorAll('.mh-ssh-best, .mh-ssh-top, .mh-ssh-none').forEach((el) => el.classList.remove('mh-ssh-best', 'mh-ssh-top', 'mh-ssh-none'));
   view.querySelectorAll('.snowballShowdownView-board-row-cell-button[title]').forEach((el) => {
     el.removeAttribute('title');
     el.removeAttribute('aria-label');
@@ -169,7 +193,7 @@ const getBar = (view) => {
     summary.setAttribute('role', 'status');
 
     const toggles = makeElement('div', 'mh-ssh-toggles', '', bar);
-    makeToggle(toggles, 'mh-ssh-toggle-enabled', 'Show solver', enabledSetting, render, hasUserscript);
+    makeToggle(toggles, 'mh-ssh-toggle-enabled', 'Show solver', enabledSetting, render, true);
     makeToggle(toggles, 'mh-ssh-toggle-show-all', 'Show all percentages', showAllSetting, (checked) => view.classList.toggle('mh-ssh-show-all', checked));
 
     const board = view.querySelector('.snowballShowdownView-board');
@@ -234,7 +258,8 @@ const renderSummary = (summary, game, result) => {
   const parts = [makeStat(`Hits ${hits}`), makeStat(`Misses ${misses}`)];
 
   if (result?.ok) {
-    parts.push(makeStat(`Best throw ${result.approximate ? 'about ' : ''}${formatChance(result.bestChance)}`, 'mh-ssh-stat-best'));
+    const ties = result.best.length > MAX_TOP_PICKS ? `, ${result.best.length} tiles tie` : '';
+    parts.push(makeStat(`Best throw ${result.approximate ? 'about ' : ''}${formatChance(result.bestChance)}${ties}`, 'mh-ssh-stat-best'));
   } else if (result && 'unknown-shape' === result.reason) {
     parts.push(makeStat(`Can't work out chances: the solver doesn't know ${result.shape ? `the ${result.shape} shape` : 'one of the shapes'}`));
   } else if (result) {
@@ -257,6 +282,7 @@ const renderTiles = (view, result) => {
   }
 
   const best = new Set(result.best.map(String));
+  const topPicks = new Set(getTopPicks(result));
 
   for (const [value, tile] of Object.entries(result.tiles)) {
     const cell = tileLayer.querySelector(`.snowballShowdownView-board-row-cell[data-index="${value}"]`);
@@ -272,6 +298,7 @@ const renderTiles = (view, result) => {
     cell.append(overlay);
 
     cell.classList.toggle('mh-ssh-best', isBest);
+    cell.classList.toggle('mh-ssh-top', topPicks.has(value));
     cell.classList.toggle('mh-ssh-none', !tile.possible);
 
     const button = cell.querySelector('.snowballShowdownView-board-row-cell-button');
@@ -292,8 +319,8 @@ const render = () => {
     return;
   }
 
-  // Hunters already using the userscript want a helper, so ours starts on in its place.
-  const isEnabled = getSetting(enabledSetting, detectUserscript(view));
+  detectUserscript(view);
+  const isEnabled = getSetting(enabledSetting, true);
   if (isEnabled) {
     clearUserscript(view);
   }
@@ -334,19 +361,14 @@ const render = () => {
     renderTiles(view, result);
   }
 
-  if (isPlaying && !isEnabled) {
+  if (isPlaying && isEnabled) {
     addOnboardingTip({
-      step: 'snowball-showdown-solver',
+      step: 'snowball-showdown-solver-on',
       anchor: checkbox,
       title: 'Snowball Showdown solver',
-      content: 'Turn this on to shade each tile by how likely it is to hide part of a shape, and see where to throw next.',
-    });
-  } else if (isPlaying && hasUserscript) {
-    addOnboardingTip({
-      step: 'snowball-showdown-solver-userscript',
-      anchor: checkbox,
-      title: 'Snowball Showdown solver',
-      content: 'The solver takes over from the Snowball Showdown Helper userscript. Turn this off to go back to its markers after your next throw.',
+      content: hasUserscript
+        ? 'The solver takes over from the Snowball Showdown Helper userscript. Turn this off to go back to its markers after your next throw.'
+        : 'Each tile is shaded by how likely it is to hide part of a shape, so you can see where to throw next.',
     });
   }
 };
@@ -389,7 +411,8 @@ const onShowdownResponse = (response, request) => {
  */
 const snowballShowdownHelper = () => {
   addStyles(styles, 'location-hud-events-great-winter-hunt-snowball-showdown');
-  onRequest('events/snowball_showdown.php', onShowdownResponse);
+  // Opening the board answers with success 0, so take every response that has a game in it.
+  onRequest('events/snowball_showdown.php', onShowdownResponse, true);
 };
 
 export { snowballShowdownHelper };

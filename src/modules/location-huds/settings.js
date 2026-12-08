@@ -81,5 +81,13 @@ export default async () => {
     });
   }
 
+  optionsToReturn.push({
+    id: 'location-huds.snowball-showdown-solver',
+    title: 'Show the Snowball Showdown solver',
+    default: true,
+    description: 'Shade each Snowball Showdown tile by how likely it is to hide part of a shape and mark the best throw.',
+    live: true,
+  });
+
   return optionsToReturn;
 };

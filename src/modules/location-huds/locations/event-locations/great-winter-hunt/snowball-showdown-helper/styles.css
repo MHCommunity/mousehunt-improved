@@ -39,6 +39,7 @@
   display: flex;
   gap: 4px;
   align-items: center;
+  color: #fff;
   white-space: nowrap;
   cursor: pointer;
 }
@@ -98,14 +99,17 @@
 }
 
 .mh-ssh.mh-ssh-show-all .mh-ssh-chance,
+.mh-ssh .mh-ssh-top .mh-ssh-chance,
 .mh-ssh .snowballShowdownView-board-row-cell:hover .mh-ssh-chance,
 .mh-ssh .snowballShowdownView-board-row-cell:focus-within .mh-ssh-chance {
   opacity: 1;
 }
 
 .mh-ssh .mh-ssh-best .mh-ssh-tile {
-  inset: 4px;
-  box-shadow: 0 0 0 2px #102a5a;
+  inset: 3px;
+  box-shadow:
+    0 0 0 2px #fff,
+    0 0 0 4px #102a5a;
 }
 
 .mh-ssh .mh-ssh-best .mh-ssh-chance {
