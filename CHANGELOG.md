@@ -1,5 +1,9 @@
 # Changelog
 
+## Version 0.108.1
+
+- Convertible Opening Buttons / Better Item Details: "All", "All But One" and "Max" now open up to 500 at a time, up from 200, to match the game's new limit
+
 ## Version 0.108.0
 
 - Location HUDs - Great Winter Hunt: The Snowball Showdown solver is now on for everyone, including hunters who had turned it off, and shows as soon as the board opens instead of after your first throw
