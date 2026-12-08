@@ -97,3 +97,33 @@
 .mh-dark .adventCalendarView-gift-reward-close:hover {
   background-color: var(--d-hover);
 }
+
+/* Winter Hunt presents under the tree: the game sets black text on the tiles. */
+.mh-dark .winter_hunt_profile_tree .gift {
+  color: var(--d-text);
+}
+
+.mh-dark .winter_hunt_profile_tree .gift .gift-padding {
+  background-color: var(--d-surface-inset);
+  box-shadow: inset 0 0 6px 0 rgb(255 215 0 / 50%);
+}
+
+/* Snowball Showdown: the shape cards and the new game dialog keep the game's light look, so their text stays dark. */
+.mh-dark .snowballShowdownView-rewardsContainer,
+.mh-dark .snowballShowdownView-dialog-footer {
+  color: var(--d-text-dark);
+}
+
+/* Send a Winter Hunt Present. */
+.mh-dark .winter_hunt_profile_tree_possible_gifts .recipient,
+.mh-dark .winter_hunt_profile_tree_possible_gifts .sentGiftsContainer,
+.mh-dark .winter_hunt_profile_tree_possible_gifts .giftWrapper,
+.mh-dark .winter_hunt_profile_tree_possible_gifts .gift .gift-padding {
+  border-color: var(--d-border);
+}
+
+.mh-dark .winter_hunt_profile_tree_possible_gifts .gift:hover .gift-padding {
+  color: var(--d-hover-text);
+  background-color: var(--d-hover);
+  border-color: var(--d-interactive);
+}
