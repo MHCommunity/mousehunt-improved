@@ -361,3 +361,7 @@ a.folkloreForestRegionView-travelButton:hover {
   border-color: var(--d);
   box-shadow: 0 0 1px 1px var(--d-alt) inset;
 }
+
+.mh-dark .folkloreForestRegionView-tooltipHelp {
+  color: var(--d-text);
+}

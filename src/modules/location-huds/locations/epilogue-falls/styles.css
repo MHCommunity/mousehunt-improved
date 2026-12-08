@@ -1,11 +1,5 @@
 .folkloreForestRegionView-dialog-blockContainer.upsellRecipe .upsellItemActionView-action-max {
-  display: inline-block;
-  width: auto;
-  height: 12px;
-  aspect-ratio: 1;
-  padding: 5px;
   margin-left: 8px;
-  border-radius: 50%;
   outline: 1px solid #eee;
 }
 
