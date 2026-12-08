@@ -172,7 +172,7 @@ const addQuantityButtons = (itemView) => {
       input.value = 0;
       openMaxButtonText.innerText = 'Max';
     } else {
-      input.value = maxQty <= 200 ? maxQty : 200;
+      input.value = Math.min(maxQty, 500);
       openMaxButtonText.innerText = 'Reset';
     }
 

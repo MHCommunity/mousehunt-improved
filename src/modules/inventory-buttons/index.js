@@ -38,12 +38,12 @@ const useConvertible = (element, type) => {
   const quantityEl = item.querySelector('.quantity');
   const maxQuantity = quantityEl ? parseNumber(quantityEl.textContent) : 1;
 
-  // The game only lets you open 200 at a time.
+  // The game only lets you open 500 at a time.
   let quantity = 1;
   if ('all' === type) {
-    quantity = Math.min(maxQuantity, 200);
+    quantity = Math.min(maxQuantity, 500);
   } else if ('all-but-one' === type) {
-    quantity = Math.min(maxQuantity - 1, 200);
+    quantity = Math.min(maxQuantity - 1, 500);
   }
 
   if (quantity < 1) {
