@@ -1,5 +1,18 @@
 # Changelog
 
+## Version 0.108.0
+
+- Location HUDs - Great Winter Hunt: The Snowball Showdown solver is now on for everyone, including hunters who had turned it off, and shows as soon as the board opens instead of after your first throw
+- Location HUDs - Great Winter Hunt: The best Snowball Showdown throw always shows its chance and has a ring around it, and up to two close runners-up show their chance too
+- Location HUDs: Added a "Show the Snowball Showdown solver" setting
+- Location HUDs - Great Winter Hunt: Added Name and Quantity sorting and a category filter to the Send a Winter Hunt Present dialog
+- Better Gifts: Turned on the winter tree presents tracker ("Who to gift" on profile trees)
+- Native Dark Mode: Added styles for Winter Hunt presents, the Send a Winter Hunt Present dialog, and the Snowball Showdown shape cards and solver bar
+- Native Dark Mode: Fixed hard-to-read help text in the Folklore Forest region dialogs
+- Better Item View / Better Mice / Better Quests: Wiki links now say "View on MHWiki"
+- Better Friends: Long hunter names in scoreboard search results now wrap, and the search shows a new loading bar
+- Minor style tweaks
+
 ## Version 0.107.1
 
 - Location HUDs - Great Winter Hunt: Added the "View unblurred calendar" button back to the advent calendar, with this year's picture

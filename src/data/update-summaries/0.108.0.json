@@ -1,0 +1,17 @@
+{
+  "version": "0.108.0",
+  "summary": "The Snowball Showdown solver is now on by default and marks your best throw. There's also a new way to plan your Winter Hunt presents. Happy hunting!",
+  "details": [
+    {
+      "title": "",
+      "items": [
+        "Snowball Showdown: The solver is now on and shows as soon as you open the board. Your best throw is ringed and shows its chance, along with any close runners-up. Turn it off with \"Show solver\" above the board or in the Location HUD settings",
+        "Winter Hunt presents: Click \"Who to gift\" on a profile tree to see which friends and teammates you've sent presents to and who's left",
+        "Send a Winter Hunt Present: Sort presents by name or quantity, and filter them by category",
+        "Native Dark Mode: Winter Hunt presents and Snowball Showdown are easier to read",
+        "Item, mouse and assignment wiki links now say \"View on MHWiki\"",
+        "Fixed a few minor style issues"
+      ]
+    }
+  ]
+}
