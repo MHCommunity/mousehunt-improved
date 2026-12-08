@@ -34,11 +34,14 @@
   width: 100%;
 }
 
+.mh-improved-scoreboard-results .scoreboardTableView-row-name a {
+  overflow-wrap: anywhere;
+}
+
 .mh-improved-scoreboard-loading {
   display: flex;
   height: 30px;
-  background-image: url(https://www.mousehuntgame.com/images/ui/loaders/drip_spinner.gif);
+  background-image: url(https://www.mousehuntgame.com/images/ui/loaders/round_bar_green.gif);
   background-repeat: no-repeat;
-  background-position: top;
-  background-size: 30px;
+  background-position: center;
 }
