@@ -268,4 +268,4 @@ const groupItemOptions = async (options) => {
   return [...options.filter((option) => 'none' === option.value), ...grouped];
 };
 
-export { groupItemOptions };
+export { compareGroups as compareItemGroups, getItemGroups, groupItemOptions };

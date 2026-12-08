@@ -3,6 +3,7 @@ import { addHudStyles, addStyles, getCurrentLocation, getData, makeElement, make
 import globalStyles from './global.css';
 import styles from './styles.css';
 import addHudListener from '../../../shared/hud-listener';
+import addPresentControls from './present-controls';
 import { snowballShowdownHelper } from './snowball-showdown-helper';
 
 /**
@@ -371,29 +372,9 @@ const giftingPopup = () => {
     return;
   }
 
-  // Reorder the gifts alphabetically.
-  const sorted = [...gifts].sort((a, b) => {
-    const aName = a.querySelector('.name span')?.textContent || '';
-    const bName = b.querySelector('.name span')?.textContent || '';
+  addPresentControls(giftContainer);
 
-    return aName.localeCompare(bName);
-  });
-
-  // If the name has 'Skin' in it, then move it to the end.
-  const skinGifts = sorted.filter((gift) => {
-    const name = gift.querySelector('.name span')?.textContent || '';
-    return name.includes('Skin') || name.includes('Chrome Celestial Jubokko Tree');
-  });
-
-  skinGifts.forEach((gift) => {
-    const index = sorted.indexOf(gift);
-    sorted.splice(index, 1);
-    sorted.push(gift);
-  });
-
-  sorted.forEach((gift) => {
-    giftContainer.append(gift);
-
+  gifts.forEach((gift) => {
     addHudListener(gift, 'click', () => {
       const maxQty = document.querySelector('.giftConfirmContainer .quantity')?.textContent || 1_000_000;
       const input = document.querySelector('#sendQuantity');

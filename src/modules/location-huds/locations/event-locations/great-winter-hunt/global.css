@@ -299,3 +299,33 @@ button.campHudSnowballShowdownView__buyButton {
 .winter_hunt_profile_tree_possible_gifts .giftContainer {
   max-height: 550px;
 }
+
+.winter_hunt_profile_tree_possible_gifts .giftWrapper > .clear-block:first-child {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.mh-present-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+}
+
+.mh-present-sort,
+.mh-present-filter {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.mh-present-sort-button[aria-pressed="true"] {
+  font-weight: 700;
+}
+
+.winter_hunt_profile_tree_possible_gifts .gift.mh-present-filtered {
+  display: none !important;
+}
