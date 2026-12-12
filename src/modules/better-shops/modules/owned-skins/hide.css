@@ -1,0 +1,3 @@
+.mousehuntHud-page-subTabContent.hasShop.active .itemPurchaseView-container.skin.view[data-num-owned]:not([data-num-owned="0"], [data-num-owned=""]) {
+  display: none !important;
+}

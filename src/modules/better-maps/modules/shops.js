@@ -1,4 +1,4 @@
-import { debug, getCurrentLocation, getSetting, makeCollapsible, makeElement, saveSetting } from '@utils';
+import { debug, getCurrentLocation, getSetting, makeCollapsible, makeElement, saveSectionCollapsed, saveSetting } from '@utils';
 
 /**
  * Update the shops markup.
@@ -45,15 +45,11 @@ const updateShopsMarkup = async (root = document) => {
     return aName.localeCompare(bName);
   });
 
+  // The shop for where you're hunting goes first, ahead of the pinned ones.
   const currentLocation = getCurrentLocation();
-  shops = shops.sort((shop) => {
-    const environmentType = shop.querySelector('.treasureMapPopup-shop-environment').getAttribute('data-environment-type') || '';
-    if (environmentType === currentLocation) {
-      shop.classList.add('current-location');
-      return -1;
-    }
-    return environmentType === currentLocation ? -1 : 0;
-  });
+  const isCurrent = (shop) => currentLocation && shop.querySelector('.treasureMapPopup-shop-environment')?.getAttribute('data-environment-type') === currentLocation;
+  shops = [...shops.filter((shop) => isCurrent(shop)), ...shops.filter((shop) => !isCurrent(shop))];
+  shops.forEach((shop) => shop.classList.toggle('current-location', isCurrent(shop)));
 
   const shopContainer = root.querySelector('.treasureMapShopsView-shopItems');
   while (shopContainer.firstChild) {
@@ -80,9 +76,16 @@ const updateShopsMarkup = async (root = document) => {
 
     const environmentType = environmentEl.getAttribute('data-environment-type') || '';
 
-    // Shops start open only for the map's current location.
+    // The shop for where you're hunting always opens. It gets its own key, reset on each render, so its saved state for when you're elsewhere is kept.
+    const isCurrentShop = shop.classList.contains('current-location');
+    const key = isCurrentShop ? 'maps.shop.current-location' : `maps.shop.${environmentType}`;
+    if (isCurrentShop) {
+      saveSectionCollapsed(key, false);
+    }
+
+    // The other shops start collapsed unless the game marks them active.
     makeCollapsible({
-      key: `maps.shop.${environmentType}`,
+      key,
       section: environmentEl,
       header: heading,
       defaultCollapsed: !environmentEl.classList.contains('active'),

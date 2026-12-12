@@ -7,6 +7,8 @@ import qtyButtonsStyles from './modules/quantity-buttons/styles.css';
 import qtyTotals from './modules/quantity-totals';
 
 import maxOwnedHide from './modules/hide-max-owned/styles.css';
+import ownedSkinsCollapse from './modules/owned-skins/collapse.css';
+import ownedSkinsHide from './modules/owned-skins/hide.css';
 
 import * as imported from './styles/*.css'; // eslint-disable-line import/no-unresolved
 const styles = imported;
@@ -76,6 +78,23 @@ const updateInputField = async () => {
       input.addEventListener('keydown', onKeydown);
     }
 
+    // Buying with a blank quantity buys one, so Buy then Confirm is enough. This runs before the game's onclick reads the input.
+    if (buyButton && input.dataset.mhiShopDefaultOne !== 'true') {
+      input.dataset.mhiShopDefaultOne = 'true';
+
+      buyButton.addEventListener(
+        'click',
+        () => {
+          // A half-typed number like "1e" also reads as blank, so leave those for the game's error.
+          if ('' === input.value.trim() && !input.validity.badInput) {
+            input.value = '1';
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+          }
+        },
+        { capture: true }
+      );
+    }
+
     qtyTotals(block, input);
 
     if (addQuantityButtons) {
@@ -84,6 +103,59 @@ const updateInputField = async () => {
       }
       qtyButtons(block, input, maxQty, input.max || Infinity);
     }
+  });
+};
+
+/**
+ * Copy owned counts from a purchase response onto the items, since the game only updates its data cache.
+ *
+ * @param {Object} response The purchase response.
+ */
+const syncOwnedCounts = (response) => {
+  Object.values(response?.inventory || {}).forEach((item) => {
+    if (!item?.type) {
+      return;
+    }
+
+    document.querySelectorAll(`.itemPurchaseView-container[data-item-type="${CSS.escape(item.type)}"]`).forEach((container) => {
+      container.setAttribute('data-num-owned', item.quantity);
+    });
+  });
+};
+
+/**
+ * Check whether a shop item is shown collapsed.
+ *
+ * @param {Element} item The shop item.
+ *
+ * @return {boolean} Whether the item is collapsed.
+ */
+const isCollapsedItem = (item) => {
+  if (item.classList.contains('own_max')) {
+    return true;
+  }
+
+  return item.classList.contains('skin') && Number.parseInt(item.dataset.numOwned, 10) > 0 && !getFlag('better-shops-no-collapse-owned-skins');
+};
+
+/**
+ * Move collapsed items to the bottom of each shop list, above the premium items.
+ */
+const moveCollapsedItems = () => {
+  document.querySelectorAll('.mousehuntHud-page-subTabContent.hasShop').forEach((list) => {
+    const children = [...list.children];
+
+    // Premium items stay last, and so does anything after them.
+    let anchorIndex = children.findIndex((child) => child.classList.contains('donation'));
+    if (-1 === anchorIndex) {
+      anchorIndex = children.length;
+    }
+
+    const anchor = children[anchorIndex] || null;
+    children
+      .slice(0, anchorIndex)
+      .filter((child) => child.classList.contains('itemPurchaseView-container') && isCollapsedItem(child))
+      .forEach((item) => list.insertBefore(item, anchor));
   });
 };
 
@@ -138,6 +210,7 @@ const main = () => {
   }
 
   updateInputField();
+  moveCollapsedItems();
 
   const owned = document.querySelectorAll('.itemPurchaseView-action-purchaseHelper-owned');
   if (owned) {
@@ -213,8 +286,13 @@ const main = () => {
 const init = () => {
   const stylesToAdd = [...styles];
 
-  if (getFlag('better-shops-hide-max-owned')) {
+  const hideMaxOwned = getFlag('better-shops-hide-max-owned');
+  if (hideMaxOwned) {
     stylesToAdd.push(maxOwnedHide);
+  }
+
+  if (!getFlag('better-shops-no-collapse-owned-skins')) {
+    stylesToAdd.push(hideMaxOwned ? ownedSkinsHide : ownedSkinsCollapse);
   }
 
   if (getSetting('better-shops.qty-buttons', true)) {
@@ -234,7 +312,10 @@ const init = () => {
     }
   });
 
-  onRequest('purchases/itempurchase.php', updateInputField);
+  onRequest('purchases/itempurchase.php', (response) => {
+    syncOwnedCounts(response);
+    updateInputField();
+  });
 };
 
 /**
@@ -245,7 +326,7 @@ export default {
   name: 'Better Shops',
   type: 'inventory-shops',
   default: true,
-  description: 'Improve the shop layout, shrink items you already own that have a limit of one, and more.',
+  description: 'Improve the shop layout, collapse trap skins and maxed-out items you already own, and more.',
   load: init,
   settings,
 };

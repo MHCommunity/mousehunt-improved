@@ -1,5 +1,14 @@
 # Changelog
 
+## Version 0.108.3
+
+- Better Shops: Trap skins you already own are now collapsed like maxed-out items, so the ones you don't own are easier to find
+- Better Shops: Collapsed items now move to the bottom of each shop, above the premium items
+- Better Shops: Clicking Buy with a blank quantity now buys one, so Buy then Confirm is enough
+- Better Shops: The purchase error (like "Please enter a valid quantity.") now shows right under the quantity buttons and matches the other cost warnings
+- Better Shops: The `better-shops-hide-max-owned` flag now hides owned trap skins too, and the new `better-shops-no-collapse-owned-skins` flag leaves owned trap skins alone
+- Better Maps: The Scroll Shop for your current location is always first and always open, even if you collapsed it before
+
 ## Version 0.108.2
 
 - Location HUDs - Great Winter Hunt: Improved the Snowball Showdown solver's suggestions

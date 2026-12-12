@@ -15,11 +15,6 @@
   margin: 1em 0;
 }
 
-.itemPurchaseView-container.own_max:hover,
-.itemPurchaseView-container.own_max:focus {
-  opacity: 1;
-}
-
 .itemPurchaseView-container.own_max .itemPurchaseView-content-container .itemPurchaseView-content-description {
   overflow-y: auto;
 }
@@ -431,13 +426,16 @@ a.shopsPage-kingsCalibratorPromo {
   background-color: #000;
 }
 
-.itemPurchaseView-container.own_max:hover {
+.itemPurchaseView-container.own_max:hover,
+.itemPurchaseView-container.own_max:focus-within {
   display: table !important;
   height: unset;
   overflow-y: visible;
+  opacity: 1;
 }
 
-.itemPurchaseView-container.own_max:hover .itemPurchaseView-action-container {
+.itemPurchaseView-container.own_max:hover .itemPurchaseView-action-container,
+.itemPurchaseView-container.own_max:focus-within .itemPurchaseView-action-container {
   display: table-cell;
 }
 

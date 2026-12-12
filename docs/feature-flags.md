@@ -71,7 +71,8 @@ You can also temporarily enable any flag for a single page load with the `?flag=
 
 |Flag|Description|
 |---|---|
-|`better-shops-hide-max-owned`|Hides items you own as many of as you can.|
+|`better-shops-hide-max-owned`|Hides items you own as many of as you can, and trap skins you already own.|
+|`better-shops-no-collapse-owned-skins`|Shows trap skins you already own like any other item instead of collapsing or hiding them.|
 
 #### Better Mice
 

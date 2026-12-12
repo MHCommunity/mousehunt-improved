@@ -1,0 +1,15 @@
+{
+  "version": "0.108.3",
+  "summary": "",
+  "details": [
+    {
+      "title": "",
+      "items": [
+        "Shops: Trap skins you already own are collapsed and moved to the bottom, so new skins are easier to spot",
+        "Shops: Clicking Buy with a blank quantity buys one",
+        "Shops: Purchase errors now show right under the quantity buttons and are easier to read",
+        "Scroll Shop: The shop for where you're hunting is always first and open"
+      ]
+    }
+  ]
+}

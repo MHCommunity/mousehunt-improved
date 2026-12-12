@@ -1,0 +1,19 @@
+.itemPurchaseView-container.skin.view[data-num-owned]:not([data-num-owned="0"], [data-num-owned=""], .own_max) {
+  display: block !important;
+  height: 25px;
+  overflow: hidden;
+  opacity: 0.3;
+  transition: 0.4s;
+}
+
+.itemPurchaseView-container.skin.view[data-num-owned]:not([data-num-owned="0"], [data-num-owned=""], .own_max) .itemPurchaseView-content-container {
+  width: calc(100% - 10px);
+}
+
+.itemPurchaseView-container.skin.view[data-num-owned]:not([data-num-owned="0"], [data-num-owned=""], .own_max):hover,
+.itemPurchaseView-container.skin.view[data-num-owned]:not([data-num-owned="0"], [data-num-owned=""], .own_max):focus-within {
+  display: table !important;
+  height: unset;
+  overflow-y: visible;
+  opacity: 1;
+}

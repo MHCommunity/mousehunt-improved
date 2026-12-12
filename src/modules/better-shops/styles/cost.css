@@ -100,6 +100,18 @@ a.itemPurchaseView-action-form-button.sell {
   height: auto;
 }
 
+/* The game blinks the error by setting an inline color, so the text color needs !important. */
+.itemPurchaseView-action-purchaseHelper-error:not(:empty) {
+  flex: 1 1 100%;
+  padding: 6px 10px;
+  margin: 0 0 6px;
+  font-size: 11px;
+  color: #a12020 !important;
+  text-align: left;
+  background-color: #fdecec;
+  box-shadow: inset 3px 0 0 #c62828;
+}
+
 .itemPurchaseView-action-purchaseHelper-maxPurchasesLimitReached {
   margin-bottom: 5px;
   font-size: 11px;
