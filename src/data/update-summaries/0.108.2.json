@@ -1,0 +1,16 @@
+{
+  "version": "0.108.2",
+  "summary": "",
+  "details": [
+    {
+      "title": "",
+      "items": [
+        "Snowball Showdown: Improved the solver's suggestions",
+        "Snowball Showdown: Sure hits are now green, and the best throw always shows its chance",
+        "Great Winter Hunt: Golem speech bubbles no longer cover the upgrade and Return buttons",
+        "Dark Mode: Easier-to-read Great Winter Hunt tooltips and some other style updates",
+        "Trap Selector: The item description tooltip no longer covers the item list"
+      ]
+    }
+  ]
+}

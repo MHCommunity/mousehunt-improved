@@ -152,6 +152,7 @@
 
 .campPage-trap-itemBrowser-itemDescriptionHover.mousehuntTooltip.tight.left.noEvents {
   margin-top: 125px;
+  transform: translateX(20px) translateY(40px);
 }
 
 .trapSelectorView__browserStateParent--items[data-blueprint-type="skin"] .campPage-trap-itemBrowser-quickLinks {

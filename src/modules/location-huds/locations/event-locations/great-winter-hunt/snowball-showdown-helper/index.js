@@ -1,12 +1,15 @@
 import { addOnboardingTip, addStyles, debuglog, getSetting, makeElement, onRequest, saveSetting } from '@utils';
 
 import { getRemoteSolve, toLocalResult } from './remote-solver';
-import { solveBoard } from './solver';
+import { shadeEmptyColumn, solveLocal } from './solve-local';
 
 import styles from './styles.css';
 
 const enabledSetting = 'location-huds.snowball-showdown-solver';
 const showAllSetting = 'location-huds.snowball-showdown-show-all';
+
+// A tile at or above this chance is a sure hit, and gets its own color.
+const SURE_HIT = 0.995;
 
 // The most tiles that always show their chance, and how close to the best a runner-up has to be to show it.
 const MAX_TOP_PICKS = 3;
@@ -42,6 +45,12 @@ let remoteAnswer = null;
 
 // Whether a snowball's been thrown and the game hasn't replied yet. Redraws keep the chances dimmed until it does.
 let isThrowPending = false;
+
+// Whether the remote solver hasn't answered for the latest game data yet.
+let isRemotePending = false;
+
+// The game data and best tiles last drawn, to spot the best tile moving when the remote answer lands.
+let lastDrawn = { game: null, best: '' };
 
 // Whether tsitu's Snowball Showdown Helper userscript has marked a board this page load.
 let hasUserscript = false;
@@ -147,13 +156,20 @@ const getTopPicks = (result) => {
  * @param {HTMLElement} view The Snowball Showdown view.
  */
 const clearBoard = (view) => {
-  view.querySelectorAll('.mh-ssh-tile').forEach((el) => el.remove());
-  view.querySelectorAll('.mh-ssh-best, .mh-ssh-top, .mh-ssh-none').forEach((el) => el.classList.remove('mh-ssh-best', 'mh-ssh-top', 'mh-ssh-none'));
-  view.querySelectorAll('.snowballShowdownView-board-row-cell-button[title]').forEach((el) => {
-    el.removeAttribute('title');
-    el.removeAttribute('aria-label');
-  });
-  view.querySelector('.snowballShowdownView-board')?.classList.toggle('mh-ssh-pending', isThrowPending);
+  view.querySelectorAll('.snowballShowdownView-board-row-cell').forEach(clearCell);
+};
+
+/**
+ * Remove what the helper added to a tile.
+ *
+ * @param {HTMLElement} cell The tile.
+ */
+const clearCell = (cell) => {
+  cell.querySelector(':scope > .mh-ssh-tile')?.remove();
+  cell.classList.remove('mh-ssh-best', 'mh-ssh-top', 'mh-ssh-sure', 'mh-ssh-none', 'mh-ssh-moved');
+  const button = cell.querySelector('.snowballShowdownView-board-row-cell-button[title]');
+  button?.removeAttribute('title');
+  button?.removeAttribute('aria-label');
 };
 
 /**
@@ -246,6 +262,47 @@ const makeStat = (text, className = '') => {
 };
 
 /**
+ * Get the board buttons that can still be thrown at, for the given tiles.
+ *
+ * @param {Array} values The tiles' indexes.
+ *
+ * @return {HTMLElement[]} The buttons.
+ */
+const getThrowButtons = (values) => {
+  const tileLayer = document.querySelector('.snowballShowdownView .snowballShowdownView-layer.tiles');
+  if (!tileLayer) {
+    return [];
+  }
+
+  return values
+    .map((value) => tileLayer.querySelector(`.snowballShowdownView-board-row-cell.available[data-index="${value}"] .snowballShowdownView-board-row-cell-button`))
+    .filter(Boolean);
+};
+
+/**
+ * Make the best-throw stat. Clicking it throws at the best tile, or a random one of them when
+ * several tie; it's left unstyled on purpose.
+ *
+ * @param {string} text   The text.
+ * @param {Object} result The solver result.
+ *
+ * @return {HTMLElement} The stat.
+ */
+const makeBestThrow = (text, result) => {
+  const stat = makeStat(text, isRemotePending ? 'mh-ssh-stat-best mh-ssh-stat-refining' : 'mh-ssh-stat-best');
+  stat.addEventListener('click', () => {
+    if (isThrowPending || result.bestChance <= 0) {
+      return;
+    }
+
+    const buttons = getThrowButtons(result.best);
+    buttons[Math.floor(Math.random() * buttons.length)]?.click();
+  });
+
+  return stat;
+};
+
+/**
  * Fill in the helper bar's summary.
  *
  * @param {HTMLElement} summary The summary element.
@@ -259,7 +316,7 @@ const renderSummary = (summary, game, result) => {
 
   if (result?.ok) {
     const ties = result.best.length > MAX_TOP_PICKS ? `, ${result.best.length} tiles tie` : '';
-    parts.push(makeStat(`Best throw ${result.approximate ? 'about ' : ''}${formatChance(result.bestChance)}${ties}`, 'mh-ssh-stat-best'));
+    parts.push(makeBestThrow(`Best throw ${result.approximate ? 'about ' : ''}${formatChance(result.bestChance)}${ties}`, result));
   } else if (result && 'unknown-shape' === result.reason) {
     parts.push(makeStat(`Can't work out chances: the solver doesn't know ${result.shape ? `the ${result.shape} shape` : 'one of the shapes'}`));
   } else if (result) {
@@ -270,12 +327,35 @@ const renderSummary = (summary, game, result) => {
 };
 
 /**
- * Show the chance of a hit on each tile.
+ * Set a tile's chance label, fading the new one in when it changes.
  *
- * @param {HTMLElement} view   The Snowball Showdown view.
- * @param {Object}      result The solver result.
+ * @param {HTMLElement} label  The label.
+ * @param {string}      chance The chance, formatted.
  */
-const renderTiles = (view, result) => {
+const setChance = (label, chance) => {
+  if (label.textContent === chance) {
+    return;
+  }
+
+  const isChange = '' !== label.textContent;
+  label.textContent = chance;
+  if (isChange) {
+    // Restart the fade for a label that changes again before it's done.
+    label.classList.remove('mh-ssh-changed');
+    void label.offsetWidth;
+    label.classList.add('mh-ssh-changed');
+  }
+};
+
+/**
+ * Show the chance of a hit on each tile. Overlays already on the board are updated rather than
+ * replaced, so a new answer for the same board fades the tiles to their new colors.
+ *
+ * @param {HTMLElement} view      The Snowball Showdown view.
+ * @param {Object}      result    The solver result.
+ * @param {boolean}     pulseBest Whether to pulse the best tiles, because they've moved.
+ */
+const renderTiles = (view, result, pulseBest = false) => {
   const tileLayer = view.querySelector('.snowballShowdownView-layer.tiles');
   if (!tileLayer) {
     return;
@@ -283,6 +363,7 @@ const renderTiles = (view, result) => {
 
   const best = new Set(result.best.map(String));
   const topPicks = new Set(getTopPicks(result));
+  const drawn = new Set();
 
   for (const [value, tile] of Object.entries(result.tiles)) {
     const cell = tileLayer.querySelector(`.snowballShowdownView-board-row-cell[data-index="${value}"]`);
@@ -290,15 +371,23 @@ const renderTiles = (view, result) => {
       continue;
     }
 
+    drawn.add(cell);
     const isBest = best.has(value);
     const level = isBest ? LEVELS.length + 1 : getLevel(tile.possible ? tile.chance : 0, result.bestChance);
 
-    const overlay = makeElement('div', ['mh-ssh-tile', `mh-ssh-level-${level}`]);
-    makeElement('span', 'mh-ssh-chance', formatChance(tile.chance, tile.possible), overlay);
-    cell.append(overlay);
+    let overlay = cell.querySelector(':scope > .mh-ssh-tile');
+    if (!overlay) {
+      overlay = makeElement('div', 'mh-ssh-tile', '', cell);
+      makeElement('span', 'mh-ssh-chance', '', overlay);
+    }
 
+    overlay.className = `mh-ssh-tile mh-ssh-level-${level}`;
+    setChance(overlay.querySelector('.mh-ssh-chance'), formatChance(tile.chance, tile.possible));
+
+    cell.classList.toggle('mh-ssh-moved', isBest && pulseBest);
     cell.classList.toggle('mh-ssh-best', isBest);
     cell.classList.toggle('mh-ssh-top', topPicks.has(value));
+    cell.classList.toggle('mh-ssh-sure', tile.possible && tile.chance >= SURE_HIT);
     cell.classList.toggle('mh-ssh-none', !tile.possible);
 
     const button = cell.querySelector('.snowballShowdownView-board-row-cell-button');
@@ -308,6 +397,12 @@ const renderTiles = (view, result) => {
       button.setAttribute('aria-label', description);
     }
   }
+
+  tileLayer.querySelectorAll('.snowballShowdownView-board-row-cell').forEach((cell) => {
+    if (!drawn.has(cell)) {
+      clearCell(cell);
+    }
+  });
 };
 
 /**
@@ -340,11 +435,10 @@ const render = () => {
     });
   }
 
-  clearBoard(view);
-
   const isPlaying = lastGame.is_active && !lastGame.is_complete;
   const remoteResult = 'remote' === remoteAnswer?.prefer ? toLocalResult(remoteAnswer, lastGame) : null;
-  const result = isPlaying && isEnabled ? remoteResult || solveBoard(lastGame) : null;
+  const result = isPlaying && isEnabled ? shadeEmptyColumn(remoteResult || solveLocal(lastGame), lastGame) : null;
+  view.querySelector('.snowballShowdownView-board')?.classList.toggle('mh-ssh-pending', isThrowPending);
   const summary = getBar(view);
   const checkbox = view.querySelector('.mh-ssh-toggle-enabled input');
   if (checkbox) {
@@ -357,8 +451,14 @@ const render = () => {
     summary.replaceChildren();
   }
 
+  // The best tiles pulse if a new answer for the same game moves them.
   if (result?.ok) {
-    renderTiles(view, result);
+    const best = result.best.join(',');
+    renderTiles(view, result, lastDrawn.game === lastGame && lastDrawn.best !== best);
+    lastDrawn = { game: lastGame, best };
+  } else {
+    clearBoard(view);
+    lastDrawn = { game: null, best: '' };
   }
 
   if (isPlaying && isEnabled) {
@@ -387,20 +487,24 @@ const onShowdownResponse = (response, request) => {
   lastGame = response.snowball_showdown_game;
   remoteAnswer = null;
   isThrowPending = false;
+  isRemotePending = true;
 
-  // The local solver's answer shows straight away. A remote one replaces it if the api prefers
-  // it and nothing's been thrown since.
+  // The local solver's answer shows straight away. A remote one fades in over it if the api
+  // prefers it and no snowball's been thrown since.
   const game = lastGame;
   getRemoteSolve(game, request)
     .then((answer) => {
-      if (answer && game === lastGame) {
+      if (answer && game === lastGame && !isThrowPending) {
         remoteAnswer = answer;
-        if ('remote' === answer.prefer) {
-          render();
-        }
       }
     })
-    .catch((error) => debuglog('snowball-showdown', 'Remote solve failed', error));
+    .catch((error) => debuglog('snowball-showdown', 'Remote solve failed', error))
+    .finally(() => {
+      if (game === lastGame && !isThrowPending) {
+        isRemotePending = false;
+        render();
+      }
+    });
 
   // The game redraws the board after this request's callbacks run, so wait for it.
   setTimeout(render, 0);

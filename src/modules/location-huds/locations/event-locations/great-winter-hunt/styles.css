@@ -164,31 +164,73 @@
   box-shadow: inset 0 0 2px 2px #5d747f;
 }
 
+.headsUpDisplayWinterHuntRegionView__golemChat {
+  right: -60px;
+  left: -60px;
+  z-index: 14;
+}
+
+/* Layer the chat bubble between the golem's head and arms: hats go behind it, swords and wings in front. */
+.headsUpDisplayWinterHuntRegionView__golem:hover {
+  z-index: 20;
+}
+
+.headsUpDisplayWinterHuntRegionView__golemButton,
+.headsUpDisplayWinterHuntRegionView__golem .winterHuntGolemView__golem {
+  z-index: auto;
+  filter: none;
+}
+
+.headsUpDisplayWinterHuntRegionView__golem .winterHuntGolemView__layer {
+  filter: drop-shadow(#18536d 0 0 2.5px);
+}
+
+.headsUpDisplayWinterHuntRegionView__golem .winterHuntGolemView--slot-1 .winterHuntGolemView__layer {
+  filter: hue-rotate(40deg) drop-shadow(#18536d 0 0 2.5px);
+}
+
+.headsUpDisplayWinterHuntRegionView__golem .winterHuntGolemView--slot-2 .winterHuntGolemView__layer {
+  filter: hue-rotate(-27deg) drop-shadow(#18536d 0 0 2.5px);
+}
+
+.headsUpDisplayWinterHuntRegionView__golem .winterHuntGolemView__torso {
+  z-index: 11;
+}
+
+.headsUpDisplayWinterHuntRegionView__golem .winterHuntGolemView__legs {
+  z-index: 12;
+}
+
+.headsUpDisplayWinterHuntRegionView__golem .winterHuntGolemView__head {
+  z-index: 13;
+}
+
+.headsUpDisplayWinterHuntRegionView__golem .winterHuntGolemView__arms {
+  z-index: 15;
+}
+
+.headsUpDisplayWinterHuntRegionView__golem .winterHuntGolemView__scarf {
+  z-index: 16;
+}
+
+.headsUpDisplayWinterHuntRegionView__golemChatMessage {
+  padding: 4px 6px;
+  transform: translateY(-4px);
+}
+
 .headsUpDisplayWinterHuntRegionView__golemChatMessage span {
-  display: flex;
-  width: unset;
-  padding-bottom: 2px;
-  font-size: 10px;
-  line-height: 10px;
+  display: block;
+  width: auto;
+  padding-bottom: 0;
+  overflow: visible;
+  font-size: 11px;
+  line-height: 13px;
+  white-space: nowrap;
+  -webkit-line-clamp: unset;
 }
 
 .headsUpDisplayWinterHuntRegionView__golemChatMessage::before {
   top: 100%;
-}
-
-.headsUpDisplayWinterHuntRegionView__golem:nth-child(1) .headsUpDisplayWinterHuntRegionView__golemChatMessage {
-  padding: 3px;
-  transform: rotate(-5deg) translateX(-10px) translateY(-25px);
-}
-
-.headsUpDisplayWinterHuntRegionView__golem:nth-child(2) .headsUpDisplayWinterHuntRegionView__golemChatMessage {
-  padding: 3px;
-  transform: translateY(-25px);
-}
-
-.headsUpDisplayWinterHuntRegionView__golem:nth-child(3) .headsUpDisplayWinterHuntRegionView__golemChatMessage {
-  padding: 3px;
-  transform: rotate(5deg) translateX(10px) translateY(-25px);
 }
 
 .headsUpDisplayWinterHuntRegionView__golem .headsUpDisplayWinterHuntRegionView__golemChatMessage {
@@ -200,6 +242,10 @@
 .headsUpDisplayWinterHuntRegionView__golem:focus .headsUpDisplayWinterHuntRegionView__golemChatMessage,
 .headsUpDisplayWinterHuntRegionView__golem:active .headsUpDisplayWinterHuntRegionView__golemChatMessage {
   opacity: 1;
+}
+
+.headsUpDisplayWinterHuntRegionView__golem:has(.headsUpDisplayWinterHuntRegionView__golemUpgradeButton:hover) .headsUpDisplayWinterHuntRegionView__golemChatMessage {
+  opacity: 0;
 }
 
 .winterHuntGolemView__golem {

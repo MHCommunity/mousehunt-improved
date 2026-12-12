@@ -508,6 +508,8 @@ const solveBoard = (game) => {
     bestChance,
     approximate,
     remaining: remaining.map((type) => shapes[type].name),
+    // How many layouts fit the board, which the api's layout-aware solver weighs known layouts against.
+    total,
   };
 };
 

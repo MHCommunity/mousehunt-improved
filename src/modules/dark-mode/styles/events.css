@@ -127,3 +127,12 @@
   background-color: var(--d-hover);
   border-color: var(--d-interactive);
 }
+
+/* Great Winter Hunt HUD tooltips: the game's dark blue titles and Hailstone reminder sit on the dark tooltip. */
+.mh-dark .headsUpDisplayWinterHuntRegionView--tooltipTitle {
+  color: var(--d-white);
+}
+
+.mh-dark .headsUpDisplayWinterHuntRegionView__hailstoneReminder {
+  color: var(--d-gold);
+}

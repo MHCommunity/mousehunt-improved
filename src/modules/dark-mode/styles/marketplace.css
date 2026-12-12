@@ -255,9 +255,20 @@
   background-color: var(--d-surface-inset);
 }
 
-.mh-dark .marketplaceView-table tr.buy.canceled,
-.mh-dark .marketplaceView-table tr.buy.canceled .marketplaceView-goldValue {
-  color: var(--d-text-dark);
+.mh-dark .marketplaceView-table tr.canceled {
+  background-color: color-mix(in srgb, var(--d-red-darker) 45%, var(--d-surface-panel)) !important;
+}
+
+.mh-dark .marketplaceView-table tr.canceled,
+.mh-dark .marketplaceView-table tr.canceled .marketplaceView-table-name a,
+.mh-dark .marketplaceView-table tr.canceled .marketplaceView-goldValue {
+  color: var(--d-text-muted);
+}
+
+.mh-dark .marketplaceView-cell-progressBar-warning {
+  color: var(--d-text);
+  background-color: var(--d-surface-inset);
+  border-color: var(--d-red);
 }
 
 .mh-dark .marketplaceView-item-inputWrapper input,

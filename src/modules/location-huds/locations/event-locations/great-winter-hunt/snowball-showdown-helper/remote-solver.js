@@ -102,6 +102,9 @@ const makePayload = () => ({
   throws: board.throws,
   found: board.found,
   complete: board.complete,
+  // Ask for the api's beta solver (beta-1 now). The api picks which algorithm that is, and says to
+  // show its answers instead of the local ones.
+  beta: true,
 });
 
 /**

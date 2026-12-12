@@ -22,6 +22,12 @@
 .mh-ssh-stat-best {
   font-weight: 700;
   color: #ffe27a;
+  cursor: pointer;
+  transition: opacity 0.3s;
+}
+
+.mh-ssh-stat-refining {
+  opacity: 0.55;
 }
 
 .mh-ssh-toggles {
@@ -59,7 +65,18 @@
   justify-content: center;
   pointer-events: none;
   border-radius: 8px;
-  transition: opacity 0.2s;
+  transition:
+    opacity 0.2s,
+    inset 0.3s,
+    background-color 0.4s,
+    box-shadow 0.4s;
+  animation: mh-ssh-fade-in 0.25s;
+}
+
+@keyframes mh-ssh-fade-in {
+  from {
+    opacity: 0;
+  }
 }
 
 .mh-ssh .mh-ssh-level-1 {
@@ -99,6 +116,7 @@
 }
 
 .mh-ssh.mh-ssh-show-all .mh-ssh-chance,
+.mh-ssh .mh-ssh-best .mh-ssh-chance,
 .mh-ssh .mh-ssh-top .mh-ssh-chance,
 .mh-ssh .snowballShowdownView-board-row-cell:hover .mh-ssh-chance,
 .mh-ssh .snowballShowdownView-board-row-cell:focus-within .mh-ssh-chance {
@@ -120,6 +138,22 @@
   background: #102a5a;
 }
 
+.mh-ssh .mh-ssh-sure .mh-ssh-tile {
+  background: rgb(46 170 70 / 92%);
+  box-shadow: inset 0 0 0 2px rgb(20 110 40 / 90%);
+}
+
+.mh-ssh .mh-ssh-sure.mh-ssh-best .mh-ssh-tile {
+  box-shadow:
+    inset 0 0 0 2px rgb(20 110 40 / 90%),
+    0 0 0 2px #fff,
+    0 0 0 4px #0f4a1e;
+}
+
+.mh-ssh .mh-ssh-sure .mh-ssh-chance {
+  background: #0f4a1e;
+}
+
 .mh-ssh .mh-ssh-none .mh-ssh-tile {
   background: rgb(16 32 64 / 40%);
 }
@@ -130,4 +164,33 @@
 
 .mh-ssh .mh-ssh-pending .mh-ssh-tile {
   opacity: 0.2;
+}
+
+.mh-ssh .mh-ssh-chance.mh-ssh-changed {
+  animation: mh-ssh-changed 0.5s ease-out;
+}
+
+@keyframes mh-ssh-changed {
+  from {
+    opacity: 0.2;
+  }
+}
+
+.mh-ssh .mh-ssh-moved .mh-ssh-chance {
+  animation: mh-ssh-moved 0.7s ease-out;
+}
+
+@keyframes mh-ssh-moved {
+  40% {
+    transform: scale(1.3);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mh-ssh .mh-ssh-tile,
+  .mh-ssh .mh-ssh-chance.mh-ssh-changed,
+  .mh-ssh .mh-ssh-moved .mh-ssh-chance {
+    transition: none;
+    animation: none;
+  }
 }

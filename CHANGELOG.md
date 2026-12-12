@@ -1,5 +1,15 @@
 # Changelog
 
+## Version 0.108.2
+
+- Location HUDs - Great Winter Hunt: Improved the Snowball Showdown solver's suggestions
+- Location HUDs - Great Winter Hunt: Sure-hit Snowball Showdown tiles are now green, and the best throw always shows its chance
+- Location HUDs - Great Winter Hunt: Click "Best throw" on the Snowball Showdown solver bar to throw at the best tile
+- Location HUDs - Great Winter Hunt: Golem speech bubbles no longer cover the golem's upgrade and Return buttons
+- Native Dark Mode: Fixed hard-to-read tooltip titles and the Hailstone reminder in the Great Winter Hunt HUD
+- Native Dark Mode: Cancelled Marketplace listings are now tinted red, and added styles for the Marketplace warning bar
+- Better Trap Selector: Moved the item description tooltip so it no longer covers the item list, and removed its scrollbar
+
 ## Version 0.108.1
 
 - Convertible Opening Buttons / Better Item Details: "All", "All But One" and "Max" now open up to 500 at a time, up from 200, to match the game's new limit
