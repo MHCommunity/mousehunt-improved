@@ -1,0 +1,16 @@
+{
+  "version": "0.108.4",
+  "summary": "",
+  "details": [
+    {
+      "title": "",
+      "items": [
+        "Great Winter Hunt: The golem and HUD improvements now work at Winter Sky Raid",
+        "Great Winter Hunt: Style updates",
+        "Pinned items: Click how many you own of a convertible to open them all (up to 500)",
+        "Pinned items: Click an item's picture or name to see its details",
+        "Send Supplies: Click the number in \"You can send up to\" to fill in the full amount"
+      ]
+    }
+  ]
+}

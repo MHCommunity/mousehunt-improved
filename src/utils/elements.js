@@ -571,6 +571,45 @@ const makeMathButtons = (amounts, opts) => {
 };
 
 /**
+ * Make a number on the page fill a quantity input when clicked, like the game's convertible popups.
+ *
+ * @param {HTMLElement}     target   The element to click, usually the owned or max count.
+ * @param {HTMLElement}     input    The input to fill.
+ * @param {number|Function} quantity The quantity to set, or a function returning it. Nothing happens when it's below 1.
+ */
+const fillQuantityOnClick = (target, input, quantity) => {
+  if (!target || !input) {
+    return;
+  }
+
+  const getQuantity = () => Number.parseInt(String('function' === typeof quantity ? quantity() : quantity).replaceAll(',', ''), 10) || 0;
+
+  target._mhImprovedFillQuantity = { input, getQuantity };
+  target.classList.add('mh-improved-fill-quantity');
+
+  if (target.dataset.mhImprovedFillQuantity === 'true') {
+    return;
+  }
+
+  target.dataset.mhImprovedFillQuantity = 'true';
+  target.addEventListener('click', (event) => {
+    const { input: targetInput, getQuantity: get } = target._mhImprovedFillQuantity;
+    const value = get();
+    if (value < 1 || targetInput.disabled) {
+      return;
+    }
+
+    event.preventDefault();
+    targetInput.value = value;
+
+    // Some game inputs only read the quantity on keyup.
+    targetInput.dispatchEvent(new Event('input', { bubbles: true }));
+    targetInput.dispatchEvent(new Event('keyup', { bubbles: true }));
+    targetInput.focus({ preventScroll: true });
+  });
+};
+
+/**
  * Escape JSON for use in HTML.
  *
  * @param {Object} obj The object to escape.
@@ -756,6 +795,7 @@ export {
   makeMhButton,
   makeMathButton,
   makeMathButtons,
+  fillQuantityOnClick,
   toEscapedJSON,
   makeProgressLogLink,
   waitForElement,

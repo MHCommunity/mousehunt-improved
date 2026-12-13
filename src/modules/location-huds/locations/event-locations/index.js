@@ -12,6 +12,7 @@ const eventLocationIds = new Set([
   'winter_hunt_grove',
   'winter_hunt_workshop',
   'winter_hunt_fortress',
+  'winter_hunt_sky_raid',
   'super_brie_factory',
   'ronzas_traveling_shoppe',
 ]);
@@ -31,6 +32,7 @@ const activateEventLocation = (location) => {
     case 'winter_hunt_grove':
     case 'winter_hunt_workshop':
     case 'winter_hunt_fortress':
+    case 'winter_hunt_sky_raid':
       greatWinterHuntLocation();
       break;
     case 'super_brie_factory':

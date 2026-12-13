@@ -184,6 +184,15 @@
   color: var(--mhui-quick-items-muted);
 }
 
+.mh-quick-items-menu-has-item-view .mh-quick-items-menu-image,
+.mh-quick-items-menu-has-item-view .mh-quick-items-menu-name {
+  cursor: pointer;
+}
+
+.mh-quick-items-menu-has-item-view .mh-quick-items-menu-name:hover {
+  text-decoration: underline;
+}
+
 /* Message items aren't used up, so they only get a button on the same line as the name. */
 .mh-quick-items-menu-item.mh-quick-items-menu-message-item {
   grid-template-columns: 32px minmax(0, 1fr) auto;

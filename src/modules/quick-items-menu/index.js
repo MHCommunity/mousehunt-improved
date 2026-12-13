@@ -5,6 +5,7 @@ import {
   cacheSet,
   doEvent,
   doRequest,
+  fillQuantityOnClick,
   formatNumber,
   getFlag,
   getData,
@@ -485,6 +486,8 @@ const createEntry = (itemType, tab) => {
       pin.row.dataset.kind = item.kind;
       pin.row.classList.toggle('mh-quick-items-menu-armed', isArmed());
       pin.row.classList.toggle('mh-quick-items-menu-none-owned', quantity < 1);
+      pin.row.classList.toggle('mh-quick-items-menu-has-item-view', hasItemView());
+      elements.owned.classList.toggle('mh-improved-fill-quantity', 'convertible' === item.kind && quantity > 0);
 
       elements.name.textContent = item.name;
       elements.name.title = item.name;
@@ -724,6 +727,25 @@ const createEntry = (itemType, tab) => {
   };
 
   /**
+   * Check if the item has a game item view. Recipes aren't items.
+   *
+   * @return {boolean} Whether it does.
+   */
+  const hasItemView = () => Boolean(item?.itemId && !item.recipe);
+
+  /**
+   * Open the item's popup.
+   */
+  const showItemView = () => {
+    if (!hasItemView()) {
+      return;
+    }
+
+    tab.el.classList.remove('expanded');
+    hg.views.ItemView.show(item.type);
+  };
+
+  /**
    * Open the potion's item view, where it can be brewed.
    */
   const brewPotion = () => {
@@ -794,6 +816,8 @@ const createEntry = (itemType, tab) => {
 
     elements.name = make('div', 'mh-quick-items-menu-name', '', row);
 
+    [elements.image, elements.name].forEach((element) => element.addEventListener('click', showItemView));
+
     const form = make('form', 'mh-quick-items-menu-form', '', row);
     form.addEventListener('submit', (event) => {
       event.preventDefault();
@@ -812,6 +836,8 @@ const createEntry = (itemType, tab) => {
     elements.powerType = make('span', 'mh-quick-items-menu-power-type', '', form);
     elements.powerType.hidden = true;
     elements.owned = make('span', 'mh-quick-items-menu-owned', '', form);
+    // The game only lets you open 500 at a time.
+    fillQuantityOnClick(elements.owned, elements.quantity, () => ('convertible' === item?.kind ? Math.min(item.quantity, 500) : 0));
 
     elements.button = makeMhButton({
       text: 'Open',

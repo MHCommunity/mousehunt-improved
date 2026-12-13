@@ -1,0 +1,7 @@
+.mh-improved-fill-quantity {
+  cursor: pointer;
+}
+
+.mh-improved-fill-quantity:hover {
+  text-decoration: underline;
+}

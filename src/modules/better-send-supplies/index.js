@@ -1,4 +1,4 @@
-import { addStyles, getSetting, makeElement, makeMathButtons, makeMhButton, onNavigation } from '@utils';
+import { addStyles, fillQuantityOnClick, getSetting, makeElement, makeMathButtons, makeMhButton, onNavigation } from '@utils';
 
 import { getPinnedSupplyItems } from './pinned-items';
 import quickSend from './quick-send';
@@ -212,6 +212,17 @@ const addQuickQuantityButtons = () => {
   }
 
   const maxQty = Number.parseInt(match[1].replaceAll(',', ''), 10);
+
+  // Wrap the number so clicking it fills the input, like the game's convertible popups.
+  let maxNumber = maxquantity.querySelector('.mhui-supply-max-quantity');
+  if (!maxNumber) {
+    const [before, after] = maxquantity.textContent.split(match[1]);
+    maxquantity.textContent = before;
+    maxNumber = makeElement('span', 'mhui-supply-max-quantity', match[1], maxquantity);
+    maxquantity.append(after || '');
+  }
+
+  fillQuantityOnClick(maxNumber, input, maxQty);
 
   // A number input gets the arrows and scroll wheel stepping.
   input.type = 'number';

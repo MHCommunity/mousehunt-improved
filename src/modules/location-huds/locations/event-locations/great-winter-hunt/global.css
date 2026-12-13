@@ -329,3 +329,43 @@ button.campHudSnowballShowdownView__buyButton {
 .winter_hunt_profile_tree_possible_gifts .gift.mh-present-filtered {
   display: none !important;
 }
+
+/* The golem launch dialog opens from any location while the event runs, so these live in the global styles. */
+.greatWinterHuntGolemManagerLaunchTabView__toggleButton {
+  background: linear-gradient(to bottom, #fff 0%, #eef6fd 60%, #d6e9f8 100%);
+  border: 1px solid #8fbfdc;
+  border-bottom-color: #5e9bbf;
+  box-shadow: inset 0 1px 0 #fff;
+}
+
+.greatWinterHuntGolemManagerLaunchTabView__toggleButton:hover {
+  box-shadow:
+    inset 0 1px 0 #fff,
+    0 0 3px 1px #afe0ff;
+}
+
+.greatWinterHuntGolemManagerLaunchTabView__toggleButton--selected {
+  background: linear-gradient(to bottom, #fff 0%, #eefbe6 60%, #d4f2c2 100%);
+  border-color: #8ccf7a;
+  border-bottom-color: #5fae4c;
+  box-shadow:
+    inset 0 1px 0 #fff,
+    0 0 3px 1px #aefd6d;
+}
+
+.greatWinterHuntGolemManagerLaunchTabView__toggleButton--disabled {
+  filter: grayscale(1);
+  opacity: 0.7;
+}
+
+.greatWinterHuntGolemManagerLaunchTabView__toggleItemQuantity {
+  padding: 4px;
+  font-size: 13px;
+}
+
+.greatWinterHuntGolemManagerLaunchTabView__toggleItemImage {
+  top: -10px;
+  left: -11px;
+  width: 40px;
+  height: 40px;
+}

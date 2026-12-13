@@ -93,7 +93,7 @@ const regionMapping = [
   },
   {
     region: 'event-locations',
-    locations: ['halloween_event_location', 'winter_hunt_workshop', 'winter_hunt_fortress', 'great_winter_taiga'],
+    locations: ['halloween_event_location', 'winter_hunt_grove', 'winter_hunt_workshop', 'winter_hunt_fortress', 'winter_hunt_sky_raid'],
   },
 ];
 

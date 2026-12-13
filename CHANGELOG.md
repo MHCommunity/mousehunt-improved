@@ -1,5 +1,13 @@
 # Changelog
 
+## Version 0.108.4
+
+- Location HUDs - Great Winter Hunt: The golem and HUD improvements now work at Winter Sky Raid
+- Location HUDs - Great Winter Hunt: Restyled the Magical Holiday Hat and Scarf buttons in the golem launch window, and they now look the same at every location
+- Custom Menu: Click the owned count on a pinned convertible to fill in the most you can open (up to 500)
+- Custom Menu: Click a pinned item's picture or name to open its item popup
+- Better Send Supplies: Click the number in "You can send up to" to fill in the amount to send
+
 ## Version 0.108.3
 
 - Better Shops: Trap skins you already own are now collapsed like maxed-out items, so the ones you don't own are easier to find
