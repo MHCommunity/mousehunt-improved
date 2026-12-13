@@ -220,7 +220,7 @@ const showUpdateAvailable = (version) => {
   notice.append(content);
 
   const dismiss = () => {
-    cacheSetNoExpiration('update-available-dismissed', version);
+    cacheSetNoExpiration('update-available-dismissed', Date.now());
     notice.classList.remove('mh-improved-update-available-visible');
     setTimeout(() => notice.remove(), 300);
   };
@@ -274,7 +274,7 @@ const getStoreVersions = async () => {
  *
  * Versions come from the stores themselves rather than GitHub, so nothing shows
  * while a release is still in review. Browsers update extensions on their own,
- * so we wait 12 hours to only catch the ones that didn't.
+ * so we wait 12 hours to only catch the ones that didn't. Dismissing it hides it for three days.
  */
 const checkForUpdate = async () => {
   const latest = (await getStoreVersions())?.[mhImprovedPlatform];
@@ -286,7 +286,10 @@ const checkForUpdate = async () => {
     return;
   }
 
-  if ((await cacheGetNoExpiration('update-available-dismissed', '')) === latest.version) {
+  // Dismissing snoozes the notice for a few days rather than for one version, so it doesn't come
+  // straight back with every release for people who choose when to update. Older saves are a version.
+  const dismissed = await cacheGetNoExpiration('update-available-dismissed', 0);
+  if (dismissed === latest.version || (typeof dismissed === 'number' && Date.now() - dismissed < 3 * 24 * 60 * 60 * 1000)) {
     return;
   }
 

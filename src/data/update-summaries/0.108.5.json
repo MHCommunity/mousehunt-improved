@@ -1,0 +1,15 @@
+{
+  "version": "0.108.5",
+  "summary": "",
+  "details": [
+    {
+      "title": "",
+      "items": [
+        "Great Winter Hunt: Fixed Animated Snow showing 0 at Winter Sky Raid",
+        "Travel reminders: The Festive Spirit reminder now shows at Winter Sky Raid",
+        "Journal: Fixed items like \"Gifts of the Dragons\" showing the wrong icon",
+        "Closing the \"Update to vX\" notice now hides it for a few days"
+      ]
+    }
+  ]
+}

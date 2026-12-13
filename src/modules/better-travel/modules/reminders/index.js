@@ -130,11 +130,17 @@ const addReminders = () => {
     case 'winter_hunt_grove':
     case 'winter_hunt_workshop':
     case 'winter_hunt_fortress':
+    case 'winter_hunt_sky_raid':
       if (hasDisabledReminder('festive-spirit')) {
         break;
       }
 
-      if (user.quests?.QuestCinnamonTreeGrove?.is_fuel_enabled || user.quests?.QuestGolemWorkshop?.is_fuel_enabled || user.quests?.QuestIceFortress?.is_fuel_enabled) {
+      if (
+        user.quests?.QuestCinnamonTreeGrove?.is_fuel_enabled ||
+        user.quests?.QuestGolemWorkshop?.is_fuel_enabled ||
+        user.quests?.QuestIceFortress?.is_fuel_enabled ||
+        user.quests?.QuestWinterSkyRaid?.is_fuel_enabled
+      ) {
         reminderOpts.text = 'Festive Spirit is active.';
         reminderOpts.button = 'Deactivate';
       } else {

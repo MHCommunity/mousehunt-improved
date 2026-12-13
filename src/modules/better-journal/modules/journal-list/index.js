@@ -33,9 +33,13 @@ let itemLookup = null; // { lowerName: item, singularLowerName: item }
 /**
  * Build lookup maps for quick item resolution.
  *
+ * Each item is also keyed by the plural the game writes for it, from the game's own
+ * smartPluralize(), which pluralizes the word before "of" or a bracket rather than the last one
+ * ("Gifts of the Dragons", "Easy Treasure Chests (Season 5)"). Real names win over plurals.
+ *
  * @param {Array} items Array of item objects.
  *
- * @return {Object} Map totalItemsElf lower-cased item names and singular names to item objects.
+ * @return {Object} Map of lower-cased item names, singular names and plurals to item objects.
  */
 const buildItemLookup = (items) => {
   const map = Object.create(null);
@@ -44,17 +48,22 @@ const buildItemLookup = (items) => {
     return map;
   }
 
-  for (const it of items) {
-    const name = (it.name || '').trim();
-    if (!name) {
-      continue;
-    }
+  const named = items.filter((it) => (it.name || '').trim());
+  for (const it of named) {
+    const name = it.name.trim();
     map[name.toLowerCase()] = it;
     const singular = unpluralize(name).trim().toLowerCase();
     if (singular) {
       map[singular] = it;
     }
   }
+
+  if ('function' === typeof window.smartPluralize) {
+    for (const it of named) {
+      map[window.smartPluralize(it.name.trim()).toLowerCase()] ??= it;
+    }
+  }
+
   return map;
 };
 

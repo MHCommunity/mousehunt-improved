@@ -1,5 +1,12 @@
 # Changelog
 
+## Version 0.108.5
+
+- Location HUDs - Great Winter Hunt: Fixed the Animated Snow count showing 0 at Winter Sky Raid
+- Better Travel: The Festive Spirit travel reminder now shows when travelling to Winter Sky Raid
+- Better Journal: Fixed items with names like "Gifts of the Dragons" showing the wrong item's icon and popup
+- Update Notifications: Closing the "Update to vX" notice now hides it for a few days, so it no longer comes back with every new version
+
 ## Version 0.108.4
 
 - Location HUDs - Great Winter Hunt: The golem and HUD improvements now work at Winter Sky Raid

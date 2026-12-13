@@ -188,6 +188,8 @@ const getQuest = () => {
     return user.quests.QuestGolemWorkshop;
   } else if ('winter_hunt_fortress' === getCurrentLocation()) {
     return user.quests.QuestIceFortress;
+  } else if ('winter_hunt_sky_raid' === getCurrentLocation()) {
+    return user.quests.QuestWinterSkyRaid;
   }
 
   return {};
@@ -202,7 +204,12 @@ const expandAnimatedSnowCount = () => {
     return;
   }
 
-  limbEl.textContent = getQuest()?.items?.animate_snow_stat_item.quantity_formatted || 0;
+  const quantity = getQuest()?.items?.animate_snow_stat_item?.quantity_formatted;
+  if (quantity === undefined) {
+    return;
+  }
+
+  limbEl.textContent = quantity;
 };
 
 /**
