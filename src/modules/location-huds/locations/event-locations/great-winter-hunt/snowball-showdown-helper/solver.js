@@ -184,7 +184,7 @@ const getPlacements = (type, shapeId, board) => {
 
         const mask = emptyMask();
         tiles.forEach((index) => setBit(mask, index));
-        placements.push({ shapeId, tiles, mask });
+        placements.push({ shapeId, tiles, mask, hitCount: 0 });
       }
     }
   }
@@ -363,7 +363,12 @@ const solveBoard = (game) => {
     }
 
     total += count * weight;
-    placed.forEach((placement) => placement.tiles.forEach((index) => (coverage[placement.shapeId][index] += count * weight)));
+    // Every placement touching a hit is fixed in the branch, so its whole
+    // footprint gets the branch count once, regardless of how many hits it covers.
+    placed.forEach((placement) => {
+      placement.hitCount += count * weight;
+      placement.tiles.forEach((index) => (coverage[placement.shapeId][index] += count * weight));
+    });
     candidates.forEach((list, level) => {
       list.forEach((placement, i) => {
         const used = counts[level][i];
@@ -507,6 +512,10 @@ const solveBoard = (game) => {
     best,
     bestChance,
     approximate,
+    // Positions stay in row-major order even if the game's tile values differ.
+    placements: approximate
+      ? []
+      : placements.flatMap((list, i) => list.filter((p) => p.hitCount > 0).map((p) => ({ type: remaining[i], cells: p.tiles, chance: p.hitCount / total }))),
     remaining: remaining.map((type) => shapes[type].name),
     // How many layouts fit the board, which the api's layout-aware solver weighs known layouts against.
     total,
