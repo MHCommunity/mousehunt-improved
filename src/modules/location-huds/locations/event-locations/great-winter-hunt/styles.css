@@ -69,6 +69,11 @@
     -8px 6px 0 -6px #6c5528;
 }
 
+/* keep the part tooltips above the golems (z-index 11) */
+.headsUpDisplayWinterHuntRegionView__golemPartContainer .mousehuntTooltip {
+  z-index: 12;
+}
+
 .headsUpDisplayWinterHuntRegionView__golemUpgradeCost::after {
   display: none;
 }
