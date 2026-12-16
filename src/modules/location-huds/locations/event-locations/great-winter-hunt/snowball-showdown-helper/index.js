@@ -1,19 +1,20 @@
 import { addOnboardingTip, addStyles, debuglog, getSetting, makeElement, onRequest, saveSetting } from '@utils';
 
+import { drawHints, formatChance, TOP_PICK_SHARE } from './hints';
 import { getRemoteSolve, toLocalResult } from './remote-solver';
 import { shadeEmptyColumn, solveLocal } from './solve-local';
 
 import styles from './styles.css';
 
 const enabledSetting = 'location-huds.snowball-showdown-solver';
+const outlineSetting = 'location-huds.snowball-showdown-outlines';
 const showAllSetting = 'location-huds.snowball-showdown-show-all';
 
 // A tile at or above this chance is a sure hit, and gets its own color.
 const SURE_HIT = 0.995;
 
-// The most tiles that always show their chance, and how close to the best a runner-up has to be to show it.
+// The most tiles that always show their chance.
 const MAX_TOP_PICKS = 3;
-const TOP_PICK_SHARE = 0.7;
 
 // Tiles are colored in steps by how their chance compares to the best tile's, so the
 // ranking reads at a glance. Each entry is the smallest share of the best chance for that step.
@@ -39,6 +40,9 @@ const getLevel = (chance, bestChance) => {
 };
 
 let lastGame = null;
+
+// Reuse this board's local solve when an older API response omits placements.
+let localResult = null;
 
 // The remote solver's latest answer. It's only shown when the api prefers it and it's for the board as it is now.
 let remoteAnswer = null;
@@ -83,30 +87,6 @@ const clearUserscript = (view) => {
       el.style.removeProperty('pointer-events');
     }
   });
-};
-
-/**
- * Format a chance as a percentage.
- *
- * @param {number}  chance   The chance, from 0 to 1.
- * @param {boolean} possible Whether a shape could be on the tile at all.
- *
- * @return {string} The percentage.
- */
-const formatChance = (chance, possible = true) => {
-  if (!possible || chance <= 0) {
-    return '0%';
-  }
-
-  if (chance < 0.01) {
-    return '<1%';
-  }
-
-  if (chance > 0.99 && chance < 1) {
-    return '>99%';
-  }
-
-  return `${Math.round(chance * 100)}%`;
 };
 
 /**
@@ -211,6 +191,9 @@ const getBar = (view) => {
     const toggles = makeElement('div', 'mh-ssh-toggles', '', bar);
     makeToggle(toggles, 'mh-ssh-toggle-enabled', 'Show solver', enabledSetting, render, true);
     makeToggle(toggles, 'mh-ssh-toggle-show-all', 'Show all percentages', showAllSetting, (checked) => view.classList.toggle('mh-ssh-show-all', checked));
+    makeToggle(toggles, 'mh-ssh-toggle-outlines', 'Outline likely shapes', outlineSetting, render, true);
+    const hints = makeElement('div', 'mh-ssh-hints', '', bar);
+    hints.setAttribute('role', 'status');
 
     const board = view.querySelector('.snowballShowdownView-board');
     if (board) {
@@ -316,7 +299,9 @@ const renderSummary = (summary, game, result) => {
 
   if (result?.ok) {
     const ties = result.best.length > MAX_TOP_PICKS ? `, ${result.best.length} tiles tie` : '';
-    parts.push(makeBestThrow(`Best throw ${result.approximate ? 'about ' : ''}${formatChance(result.bestChance)}${ties}`, result));
+    parts.push(
+      makeBestThrow(`${result.planned ? 'Planned' : 'Best'} throw ${result.approximate ? 'about ' : ''}${formatChance(result.throwChance ?? result.bestChance)}${ties}`, result)
+    );
   } else if (result && 'unknown-shape' === result.reason) {
     parts.push(makeStat(`Can't work out chances: the solver doesn't know ${result.shape ? `the ${result.shape} shape` : 'one of the shapes'}`));
   } else if (result) {
@@ -437,7 +422,13 @@ const render = () => {
 
   const isPlaying = lastGame.is_active && !lastGame.is_complete;
   const remoteResult = 'remote' === remoteAnswer?.prefer ? toLocalResult(remoteAnswer, lastGame) : null;
-  const result = isPlaying && isEnabled ? shadeEmptyColumn(remoteResult || solveLocal(lastGame), lastGame) : null;
+  const showShapes = getSetting(outlineSetting, true);
+  const needsLocalShapes = showShapes && !remoteResult?.approximate && undefined === remoteResult?.placements;
+  if (isPlaying && isEnabled && (!remoteResult || needsLocalShapes)) {
+    localResult ??= solveLocal(lastGame);
+  }
+
+  const result = isPlaying && isEnabled ? shadeEmptyColumn(remoteResult || localResult, lastGame) : null;
   view.querySelector('.snowballShowdownView-board')?.classList.toggle('mh-ssh-pending', isThrowPending);
   const summary = getBar(view);
   const checkbox = view.querySelector('.mh-ssh-toggle-enabled input');
@@ -450,6 +441,8 @@ const render = () => {
   } else {
     summary.replaceChildren();
   }
+
+  drawHints(view, lastGame, result, showShapes, localResult);
 
   // The best tiles pulse if a new answer for the same game moves them.
   if (result?.ok) {
@@ -485,6 +478,7 @@ const onShowdownResponse = (response, request) => {
   }
 
   lastGame = response.snowball_showdown_game;
+  localResult = null;
   remoteAnswer = null;
   isThrowPending = false;
   isRemotePending = true;

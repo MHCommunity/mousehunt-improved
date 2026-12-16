@@ -1,5 +1,6 @@
 import { cacheGetNoExpiration, cacheSetNoExpiration, debuglog, getFlag } from '@utils';
 
+import { suggestedThrow } from './hints';
 import { getShapeType, shapes as knownShapes } from './shapes';
 
 // The api solves boards with its own copy of the solver, so the algorithm can change without an
@@ -102,8 +103,8 @@ const makePayload = () => ({
   throws: board.throws,
   found: board.found,
   complete: board.complete,
-  // Ask for the api's beta solver (beta-1 now). The api picks which algorithm that is, and says to
-  // show its answers instead of the local ones.
+  // Read the suggested throw separately from the maximum used for the heatmap.
+  supportsPlanner: true,
   beta: true,
 });
 
@@ -240,10 +241,12 @@ const toLocalResult = (answer, game) => {
   return {
     ok: true,
     tiles,
-    best: (answer.best || []).map((index) => read.values[index]),
+    ...suggestedThrow(answer, read.values),
     bestChance: answer.bestChance,
     approximate: Boolean(answer.approximate),
     algorithm: answer.algorithm,
+    placements: answer.placements,
+    comparison: answer.comparison ? { pick: read.values[answer.comparison.pick], runner: read.values[answer.comparison.runner] } : null,
   };
 };
 

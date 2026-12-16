@@ -1,6 +1,7 @@
 .mh-ssh-bar {
   display: flex;
-  gap: 10px;
+  flex-wrap: wrap;
+  gap: 5px 10px;
   align-items: center;
   justify-content: space-between;
   padding: 6px 8px;
@@ -54,6 +55,11 @@
   margin: 0;
   accent-color: #ffd84d;
   color-scheme: light;
+}
+
+/* Keep tile labels and outlines below the game's dialogs, including during fades. */
+.mh-ssh .snowballShowdownView-board {
+  isolation: isolate;
 }
 
 .mh-ssh .mh-ssh-tile {
@@ -193,4 +199,78 @@
     transition: none;
     animation: none;
   }
+}
+
+.mh-ssh:has(.mh-ssh-pending) .mh-ssh-hints,
+.mh-ssh-pending .mh-ssh-outlines {
+  visibility: hidden;
+}
+
+.mh-ssh:not(.mh-ssh-enabled) .mh-ssh-toggle-outlines,
+.mh-ssh-hints:empty {
+  display: none;
+}
+
+.mh-ssh-hints {
+  display: flex;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  gap: 3px 14px;
+  padding-top: 4px;
+  font-variant-numeric: tabular-nums;
+  border-top: 1px solid rgb(255 255 255 / 25%);
+}
+
+.mh-ssh-hints strong {
+  color: #ffe27a;
+}
+
+.mh-ssh-placement {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+}
+
+.mh-ssh-placement::before {
+  width: 10px;
+  height: 8px;
+  content: "";
+  border: 2px dashed var(--ssh-line);
+  border-radius: 3px;
+}
+
+.mh-ssh-color-0 {
+  --ssh-line: #7dffff;
+}
+
+.mh-ssh-color-1 {
+  --ssh-line: #ffdf68;
+}
+
+.mh-ssh-color-2 {
+  --ssh-line: #f7b6ff;
+}
+
+.mh-ssh-color-3 {
+  --ssh-line: #bcff84;
+}
+
+.mh-ssh-outlines {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  fill: none;
+  stroke: #0b244d;
+  stroke-linecap: round;
+  stroke-width: 9;
+}
+
+.mh-ssh-outlines path:nth-child(even) {
+  stroke: var(--ssh-line);
+  stroke-dasharray: 10 10;
+  stroke-width: 5;
 }
