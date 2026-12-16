@@ -1,5 +1,16 @@
 # Changelog
 
+## Version 0.108.6
+
+- Location HUDs - Great Winter Hunt: Added an "Outline likely shapes" option to the Snowball Showdown solver, which outlines any shape it's at least 80% sure of and lists its chance above the board
+- Location HUDs - Great Winter Hunt: The Snowball Showdown solver now shows how much more likely the best throw is to hit than the next best tile
+- Location HUDs - Great Winter Hunt: The Snowball Showdown solver can now suggest a "Planned throw" that's expected to clear the board in fewer throws, even when another tile has a higher chance
+- Location HUDs - Great Winter Hunt: Fixed the Snowball Showdown tile labels showing on top of the game's popups
+- Location HUDs - Great Winter Hunt: Fixed the golem part tooltips showing behind the golems
+- Better Item Details / Better Mice: Item, mouse, and convertible results popups no longer jump up as content loads, whether "Fixed popups" is on or off
+- Experiments - Fixed popups: Great Winter Hunt popups, including the Snow Golem launch window, no longer open halfway off the left edge of the screen
+- Experiments - Fixed popups: Fixed buttons getting stuck below the screen in shorter windows at Conclusion Cliffs, Draconic Depths, Epilogue Falls, and the School of Sorcery
+
 ## Version 0.108.5
 
 - Location HUDs - Great Winter Hunt: Fixed the Animated Snow count showing 0 at Winter Sky Raid

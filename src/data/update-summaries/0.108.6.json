@@ -1,0 +1,26 @@
+{
+  "version": "0.108.6",
+  "summary": "",
+  "details": [
+    {
+      "title": "Snowball Showdown",
+      "items": [
+        "The new \"Outline likely shapes\" toggle outlines a shape on the board once the solver is at least 80% sure where it is",
+        "When the top two tiles are close, the solver shows how much more likely the best throw is to hit",
+        "A \"Planned throw\" can help you clear the board in fewer throws, even if it's less likely to hit",
+        "Tile labels no longer cover the game's popups"
+      ]
+    },
+    {
+      "title": "Fixed popups (Beta)",
+      "items": [
+        "The Snow Golem launch window and other Great Winter Hunt popups no longer open off the left side of the screen",
+        "In shorter windows, you can reach the popup buttons again at Conclusion Cliffs, Draconic Depths, Epilogue Falls, and the School of Sorcery"
+      ]
+    },
+    {
+      "title": "Other fixes",
+      "items": ["Item, mouse, and convertible results popups now stay in place as they load"]
+    }
+  ]
+}
