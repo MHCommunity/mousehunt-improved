@@ -1,17 +1,19 @@
 import { addOnboardingTip, addStyles, debuglog, getSetting, makeElement, onRequest, saveSetting } from '@utils';
 
-import { drawHints, formatChance, TOP_PICK_SHARE } from './hints';
+import { drawOutlines, formatChance, TOP_PICK_SHARE } from './hints';
 import { getRemoteSolve, toLocalResult } from './remote-solver';
 import { shadeEmptyColumn, solveLocal } from './solve-local';
 
 import styles from './styles.css';
 
 const enabledSetting = 'location-huds.snowball-showdown-solver';
-const outlineSetting = 'location-huds.snowball-showdown-outlines';
 const showAllSetting = 'location-huds.snowball-showdown-show-all';
 
 // A tile at or above this chance is a sure hit, and gets its own color.
 const SURE_HIT = 0.995;
+
+// How long to wait for the remote solver before showing the local answer.
+const REMOTE_WAIT = 200;
 
 // The most tiles that always show their chance.
 const MAX_TOP_PICKS = 3;
@@ -55,6 +57,9 @@ let isRemotePending = false;
 
 // The game data and best tiles last drawn, to spot the best tile moving when the remote answer lands.
 let lastDrawn = { game: null, best: '' };
+
+// The pending redraw that shows the local answer if the remote one is slow.
+let localTimer = null;
 
 // Whether tsitu's Snowball Showdown Helper userscript has marked a board this page load.
 let hasUserscript = false;
@@ -191,9 +196,6 @@ const getBar = (view) => {
     const toggles = makeElement('div', 'mh-ssh-toggles', '', bar);
     makeToggle(toggles, 'mh-ssh-toggle-enabled', 'Show solver', enabledSetting, render, true);
     makeToggle(toggles, 'mh-ssh-toggle-show-all', 'Show all percentages', showAllSetting, (checked) => view.classList.toggle('mh-ssh-show-all', checked));
-    makeToggle(toggles, 'mh-ssh-toggle-outlines', 'Outline likely shapes', outlineSetting, render, true);
-    const hints = makeElement('div', 'mh-ssh-hints', '', bar);
-    hints.setAttribute('role', 'status');
 
     const board = view.querySelector('.snowballShowdownView-board');
     if (board) {
@@ -422,8 +424,7 @@ const render = () => {
 
   const isPlaying = lastGame.is_active && !lastGame.is_complete;
   const remoteResult = 'remote' === remoteAnswer?.prefer ? toLocalResult(remoteAnswer, lastGame) : null;
-  const showShapes = getSetting(outlineSetting, true);
-  const needsLocalShapes = showShapes && !remoteResult?.approximate && undefined === remoteResult?.placements;
+  const needsLocalShapes = !remoteResult?.approximate && undefined === remoteResult?.placements;
   if (isPlaying && isEnabled && (!remoteResult || needsLocalShapes)) {
     localResult ??= solveLocal(lastGame);
   }
@@ -442,7 +443,7 @@ const render = () => {
     summary.replaceChildren();
   }
 
-  drawHints(view, lastGame, result, showShapes, localResult);
+  drawOutlines(view, lastGame, result, localResult);
 
   // The best tiles pulse if a new answer for the same game moves them.
   if (result?.ok) {
@@ -483,9 +484,11 @@ const onShowdownResponse = (response, request) => {
   isThrowPending = false;
   isRemotePending = true;
 
-  // The local solver's answer shows straight away. A remote one fades in over it if the api
+  // Give the remote solver a moment so its answer can be the first one drawn. If it's slower
+  // than that, the local answer shows and the remote one fades in over it, as long as the api
   // prefers it and no snowball's been thrown since.
   const game = lastGame;
+  clearTimeout(localTimer);
   getRemoteSolve(game, request)
     .then((answer) => {
       if (answer && game === lastGame && !isThrowPending) {
@@ -496,12 +499,17 @@ const onShowdownResponse = (response, request) => {
     .finally(() => {
       if (game === lastGame && !isThrowPending) {
         isRemotePending = false;
-        render();
+        clearTimeout(localTimer);
+        // The game redraws the board after this request's callbacks run, so wait for it.
+        setTimeout(render, 0);
       }
     });
 
-  // The game redraws the board after this request's callbacks run, so wait for it.
-  setTimeout(render, 0);
+  localTimer = setTimeout(() => {
+    if (game === lastGame) {
+      render();
+    }
+  }, REMOTE_WAIT);
 };
 
 /**

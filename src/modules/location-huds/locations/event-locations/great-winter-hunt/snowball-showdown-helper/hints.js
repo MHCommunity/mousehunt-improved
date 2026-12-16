@@ -27,8 +27,6 @@ const formatChance = (chance, possible = true) => {
   return `${Math.round(chance * 100)}%`;
 };
 
-const pct = (value) => (value >= 0.9995 && value < 1 ? '>99.9%' : `${Number((value * 100).toFixed(1))}%`);
-
 // Keep the maximum for heatmap scaling. The suggested throw can have a
 // different chance when looking ahead reduces the expected cost to finish.
 const suggestedThrow = (answer, values) => {
@@ -39,39 +37,6 @@ const suggestedThrow = (answer, values) => {
   }
 
   return { best: (answer.best || []).map((index) => values[index]) };
-};
-
-// Only compare the two percentages already highlighted on the board. The
-// display-only last column must never enter the comparison.
-const describeLead = (result) => {
-  if (!result?.ok || 1 !== result.best.length) {
-    return null;
-  }
-
-  const pick = result.best[0];
-  const chance = result.tiles[pick]?.chance;
-  const runner = result.comparison?.pick === pick ? result.comparison.runner : undefined;
-  const other =
-    result.tiles[runner]?.chance ??
-    Math.max(
-      0,
-      ...Object.entries(result.tiles)
-        .filter(([value, tile]) => value !== String(pick) && tile.possible)
-        .map(([, tile]) => tile.chance)
-    );
-  if (result.planned && other > chance) {
-    return { detail: `${pct(chance)} vs ${pct(other)}`, advantage: 'Should clear the board in fewer throws' };
-  }
-
-  if (!(other >= 0.01 && other >= TOP_PICK_SHARE * chance && chance - other > 0.005)) {
-    return null;
-  }
-
-  const relative = Math.round((chance / other - 1) * 100);
-  return {
-    detail: `${result.approximate ? 'About ' : ''}${pct(chance)} vs ${pct(other)}`,
-    advantage: `${relative}% more likely to hit`,
-  };
 };
 
 // A placement represents one complete footprint, including its already-hit
@@ -140,22 +105,12 @@ const outlinePath = (cells, width) => {
   return path.join('');
 };
 
-const drawHints = (view, game, result, showShapes, localResult) => {
-  view.querySelector('.mh-ssh-outlines')?.remove();
-  const hints = view.querySelector('.mh-ssh-hints');
-  hints.replaceChildren();
-  const lead = describeLead(result);
-  if (lead) {
-    const comparison = document.createElement('span');
-    const advantage = document.createElement('strong');
-    advantage.textContent = lead.advantage;
-    comparison.append(lead.detail, ' · ', advantage);
-    hints.append(comparison);
-  }
-
-  const placements = showShapes ? likelyShapes(result, game, localResult) : [];
+const drawOutlines = (view, game, result, localResult) => {
+  const previous = view.querySelector('.mh-ssh-outlines');
+  const placements = likelyShapes(result, game, localResult);
   const layer = view.querySelector('.snowballShowdownView-layer.tiles');
   if (!placements.length || !layer) {
+    previous?.remove();
     return;
   }
 
@@ -168,19 +123,19 @@ const drawHints = (view, game, result, showShapes, localResult) => {
   svg.setAttribute('preserveAspectRatio', 'none');
   for (const [i, placement] of placements.entries()) {
     const path = document.createElementNS(ns, 'path');
-    const label = document.createElement('span');
     const color = `mh-ssh-color-${i % 4}`;
     path.setAttribute('d', outlinePath(placement.cells, width));
     path.classList.add(color);
     svg.append(path, path.cloneNode());
-    label.classList.add('mh-ssh-placement', color);
-    const confidence = document.createElement('strong');
-    confidence.textContent = formatChance(placement.chance);
-    label.append(confidence, ' ', shapes[placement.type].name);
-    hints.append(label);
   }
 
+  // Leave the same outlines in place, so a redraw doesn't flash them.
+  if (previous?.innerHTML === svg.innerHTML && previous.parentElement === layer) {
+    return;
+  }
+
+  previous?.remove();
   layer.append(svg);
 };
 
-export { describeLead, drawHints, formatChance, likelyShapes, outlinePath, suggestedThrow, TOP_PICK_SHARE };
+export { drawOutlines, formatChance, likelyShapes, outlinePath, suggestedThrow, TOP_PICK_SHARE };

@@ -173,12 +173,13 @@
 }
 
 .mh-ssh .mh-ssh-chance.mh-ssh-changed {
-  animation: mh-ssh-changed 0.5s ease-out;
+  animation: mh-ssh-changed 0.4s ease-out;
 }
 
+/* Fade from nothing, so labels that are hidden until hover stay hidden. */
 @keyframes mh-ssh-changed {
   from {
-    opacity: 0.2;
+    opacity: 0;
   }
 }
 
@@ -194,6 +195,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .mh-ssh .mh-ssh-tile,
+  .mh-ssh-outlines,
   .mh-ssh .mh-ssh-chance.mh-ssh-changed,
   .mh-ssh .mh-ssh-moved .mh-ssh-chance {
     transition: none;
@@ -201,42 +203,8 @@
   }
 }
 
-.mh-ssh:has(.mh-ssh-pending) .mh-ssh-hints,
 .mh-ssh-pending .mh-ssh-outlines {
   visibility: hidden;
-}
-
-.mh-ssh:not(.mh-ssh-enabled) .mh-ssh-toggle-outlines,
-.mh-ssh-hints:empty {
-  display: none;
-}
-
-.mh-ssh-hints {
-  display: flex;
-  flex-basis: 100%;
-  flex-wrap: wrap;
-  gap: 3px 14px;
-  padding-top: 4px;
-  font-variant-numeric: tabular-nums;
-  border-top: 1px solid rgb(255 255 255 / 25%);
-}
-
-.mh-ssh-hints strong {
-  color: #ffe27a;
-}
-
-.mh-ssh-placement {
-  display: inline-flex;
-  gap: 5px;
-  align-items: center;
-}
-
-.mh-ssh-placement::before {
-  width: 10px;
-  height: 8px;
-  content: "";
-  border: 2px dashed var(--ssh-line);
-  border-radius: 3px;
 }
 
 .mh-ssh-color-0 {
@@ -267,6 +235,7 @@
   stroke: #0b244d;
   stroke-linecap: round;
   stroke-width: 9;
+  animation: mh-ssh-fade-in 0.25s;
 }
 
 .mh-ssh-outlines path:nth-child(even) {
