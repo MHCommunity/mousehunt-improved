@@ -6,8 +6,8 @@ body.mh-improved-fixed-popup #overlayBg.active {
   position: fixed;
 }
 
-/* The game animates an inline top based on the scroll position, so override it while pinned. */
-body.mh-improved-fixed-popup #overlayPopup {
+/* Override the game's animated inline top and location-specific offsets only while pinned. */
+body.mh-improved-fixed-popup #overlayBg.active #overlayPopup {
   position: fixed;
   top: var(--mh-improved-fixed-popup-top, 50px) !important;
   right: 0;

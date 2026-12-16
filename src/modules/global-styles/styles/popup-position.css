@@ -9,3 +9,13 @@
   right: 0;
   margin-inline: auto;
 }
+
+/* Winter Hunt centers on left: 50%. Keep that offset separate from the opening
+ * animation's transform. Fixed popups already center with auto margins. */
+#overlayPopup.greatWinterHuntDialog {
+  transform: none;
+}
+
+body:not(.mh-improved-fixed-popup) #overlayPopup.greatWinterHuntDialog {
+  translate: -50%;
+}
