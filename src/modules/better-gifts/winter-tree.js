@@ -23,6 +23,11 @@ const ENDPOINT = 'managers/ajax/events/winter_hunt_profile_tree.php';
 const LAST_GIFT_SETTING = 'better-gifts.winter-tree-last-gift';
 const INACTIVE_AFTER_DAYS = 30;
 
+// Set this to the Gift Opening Ceremony each Great Winter Hunt. The tracker stays off until updated.
+const GIFTING_END = Date.parse('2026-12-16T16:00:00Z');
+
+const isTrackerActive = () => Date.now() < GIFTING_END && isModuleEnabled(MODULE_ID);
+
 let eventData = null;
 let possibleGifts = [];
 let friendsCache = null;
@@ -265,6 +270,10 @@ const onTreeRequest = async (response, request) => {
  * @return {Promise<Object|false>} The response.
  */
 const treeRequest = async (params) => {
+  if (!isTrackerActive()) {
+    return false;
+  }
+
   const response = await doRequest(ENDPOINT, params, true);
   if (!response || 'object' !== typeof response) {
     return false;
@@ -371,7 +380,7 @@ const makeButton = (options) => {
  * Add our status and dashboard button to a profile's tree block.
  */
 const decorateProfile = async () => {
-  if (!isModuleEnabled(MODULE_ID)) {
+  if (!isTrackerActive()) {
     return;
   }
 
@@ -382,6 +391,9 @@ const decorateProfile = async () => {
 
   await storeTreeDetails(block);
   const data = await getEventData();
+  if (!isTrackerActive()) {
+    return;
+  }
 
   block.querySelector('.mh-winter-tree-status')?.remove();
 
@@ -618,7 +630,7 @@ const makeSendPanel = async ({ hunter, data, onSent, onCancel }) => {
       return;
     }
 
-    if (!isModuleEnabled(MODULE_ID)) {
+    if (!isTrackerActive()) {
       return;
     }
 
@@ -686,6 +698,10 @@ const showDashboard = async () => {
   const data = await getEventData();
   await mergeStoredEventData();
   const friends = await getFriendsAndTeam();
+  if (!isTrackerActive()) {
+    return;
+  }
+
   const hunters = friends || [];
   // People who gifted us but aren't friends or teammates still belong on the send back list.
   const known = new Set(hunters.map((hunter) => hunter.snuid));
@@ -911,23 +927,49 @@ const showDashboard = async () => {
 };
 
 /**
+ * Remove the tracker without closing another dialog that has since replaced it.
+ */
+const hideTracker = () => {
+  if (document.querySelector('.mh-winter-tree-popup')) {
+    popup?.hide?.();
+  }
+
+  popup = null;
+  document.querySelectorAll('.mh-winter-tree-status').forEach((element) => element.remove());
+};
+
+/**
+ * Close the tracker in tabs left open through the ceremony.
+ */
+const scheduleCutoff = () => {
+  const remaining = GIFTING_END - Date.now();
+  if (remaining > 0) {
+    // Browser timers overflow beyond about 25 days.
+    setTimeout(scheduleCutoff, Math.min(remaining, 2_147_483_647));
+  } else {
+    hideTracker();
+  }
+};
+
+/**
  * Add the tree tracker to profiles.
  */
 const winterTree = () => {
+  if (!isTrackerActive()) {
+    return;
+  }
+
+  scheduleCutoff();
+
   onRequest('events/winter_hunt_profile_tree.php', (response, request) => {
-    onTreeRequest(response, request).catch((error) => debuglog('better-gifts', 'Winter tree tracking failed', error));
+    if (isTrackerActive()) {
+      onTreeRequest(response, request).catch((error) => debuglog('better-gifts', 'Winter tree tracking failed', error));
+    }
   });
 
   onNavigation(() => setTimeout(decorateProfile, 250), { page: 'hunterprofile' });
 
-  onModuleToggle(MODULE_ID, {
-    enable: decorateProfile,
-    disable: () => {
-      popup?.hide?.();
-      popup = null;
-      document.querySelectorAll('.mh-winter-tree-status').forEach((element) => element.remove());
-    },
-  });
+  onModuleToggle(MODULE_ID, { enable: decorateProfile, disable: hideTracker });
 };
 
 export default winterTree;

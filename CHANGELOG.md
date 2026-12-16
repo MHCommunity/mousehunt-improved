@@ -1,5 +1,9 @@
 # Changelog
 
+## Version 0.108.7
+
+- Better Gifts: The "Who to gift" button and Winter tree presents tracker now turn off once the Gift Opening Ceremony starts, including in tabs left open through it
+
 ## Version 0.108.6
 
 - Location HUDs - Great Winter Hunt: Added an "Outline likely shapes" option to the Snowball Showdown solver, which outlines any shape it's at least 80% sure of and lists its chance above the board
