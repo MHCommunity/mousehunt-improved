@@ -21,6 +21,7 @@ import {
 } from '@utils';
 
 import { makeMouseLootSection } from '@utils/shared/loot';
+import { anchorPopup } from '@utils/shared/popup-position';
 
 import featureManifest from './feature-manifest';
 import settings from './settings';
@@ -409,6 +410,7 @@ const updateMouseView = async () => {
   movedContainer.append(details);
 
   addPrizeInfo(mouseId, mouseView);
+  anchorPopup(mouseView);
 
   if (401 === Number.parseInt(mouseId, 10)) {
     const location = await getRelicHunterLocation();

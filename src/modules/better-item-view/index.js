@@ -10,6 +10,7 @@ import {
   makeElement,
   makeMathButtons,
   makeMhButton,
+  onDialogShow,
   onNavigation,
   onOverlayChange,
   onRender,
@@ -17,6 +18,7 @@ import {
 } from '@utils';
 
 import { getItemDropRates, makeItemDroppersSection } from '@utils/shared/loot';
+import { anchorPopup } from '@utils/shared/popup-position';
 
 import featureManifest from './feature-manifest';
 import settings from './settings';
@@ -431,6 +433,7 @@ const updateDescription = (itemView) => {
     description.innerHTML = text;
   }
 };
+
 /**
  * Update the item view.
  */
@@ -476,6 +479,7 @@ const updateItemView = async () => {
 
   updateSidebar(itemView);
   addQuantityButtons(itemView);
+  anchorPopup(itemView);
   updateForAirshipParts(itemId, itemView);
 
   if (getSetting('better-item-view.show-drop-rates', true)) {
@@ -535,6 +539,7 @@ const init = () => {
   });
 
   onOverlayChange({ item: { show: updateItemView } });
+  onDialogShow('convertible', () => anchorPopup(document.querySelector('#overlayPopup .convertibleOpenView')));
 };
 
 /**

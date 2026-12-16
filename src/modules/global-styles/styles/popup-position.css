@@ -1,0 +1,11 @@
+/* Use the same origin for the loading screen and the finished view. */
+#overlayPopup:is(.itemViewPopup, .mouseViewPopup, .convertibleOpenViewPopup) {
+  transform-origin: top center;
+}
+
+/* Ignore the game's repeated attempts to center the popup as its contents grow. */
+#overlayPopup:has([data-mh-popup-top]) {
+  top: var(--mh-improved-popup-page-top) !important;
+  right: 0;
+  margin-inline: auto;
+}
