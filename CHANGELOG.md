@@ -1,5 +1,11 @@
 # Changelog
 
+## Version 0.108.8
+
+- Location HUDs - Great Winter Hunt: The Snowball Showdown solver now always outlines likely shapes on the board, and the "Outline likely shapes" option and the text above the board have been removed
+- Location HUDs - Great Winter Hunt: The Snowball Showdown solver waits a moment for its best answer before drawing, so the suggested tile jumps around less after each throw
+- Ultimate Checkmark: Added the Cerulean Armillary and Cerulean Skyport airship balloons, hulls, and sails
+
 ## Version 0.108.7
 
 - Better Gifts: The "Who to gift" button and Winter tree presents tracker now turn off once the Gift Opening Ceremony starts, including in tabs left open through it

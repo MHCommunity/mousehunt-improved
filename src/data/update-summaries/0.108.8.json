@@ -1,0 +1,14 @@
+{
+  "version": "0.108.8",
+  "summary": "",
+  "details": [
+    {
+      "title": "",
+      "items": [
+        "Snowball Showdown: Likely shapes are now always outlined on the board, and the text above the board is gone",
+        "Snowball Showdown: The suggested throw jumps around less after each throw",
+        "Ultimate Checkmark: Added the Cerulean Armillary and Cerulean Skyport airship parts"
+      ]
+    }
+  ]
+}
